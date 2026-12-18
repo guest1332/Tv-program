@@ -49,11 +49,32 @@ export default function App() {
     setError(null);
 
     try {
-      const res = await fetch(forceRefresh ? '/api/schedule?refresh=1' : '/api/schedule');
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error || 'Nepodarilo sa načítať overený TV program.');
+      const staticOnly = import.meta.env.VITE_STATIC_MODE === 'true';
+      let data: unknown;
+
+      if (!staticOnly) {
+        const res = await fetch(forceRefresh ? '/api/schedule?refresh=1' : '/api/schedule');
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          data = await res.json();
+        } else if (res.status === 404 || res.status === 405 || !ct.includes('application/json')) {
+          const fallbackRes = await fetch(`./schedule.json?t=${Date.now()}`);
+          if (!fallbackRes.ok) {
+            throw new Error('Nepodarilo sa načítať overený TV program.');
+          }
+          data = await fallbackRes.json();
+        } else {
+          const errJson = await res.json().catch(() => null);
+          throw new Error(errJson?.error || 'Nepodarilo sa načítať overený TV program.');
+        }
+      } else {
+        const staticRes = await fetch(`./schedule.json?t=${Date.now()}`);
+        if (!staticRes.ok) {
+          throw new Error('Nepodarilo sa načítať statický TV program (schedule.json).');
+        }
+        data = await staticRes.json();
       }
+
       const typed = data as TvSchedulePayload;
       setPayload(typed);
       setSelectedDateKey((prev) =>
@@ -62,7 +83,7 @@ export default function App() {
           : typed.days[0]?.dateKey ?? ''
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Chyba pri komunikácii so serverom.');
+      setError(err instanceof Error ? err.message : 'Chyba pri načítaní TV programu.');
     } finally {
       setLoading(false);
       setRefreshing(false);

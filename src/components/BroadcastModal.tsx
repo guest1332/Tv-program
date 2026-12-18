@@ -54,7 +54,12 @@ export function BroadcastModal({
 
   useEffect(() => {
     setFetchedDescription('');
-    if (!item || item.description || !item.detailFetchUrl) {
+    if (
+      !item ||
+      item.description ||
+      !item.detailFetchUrl ||
+      import.meta.env.VITE_STATIC_MODE === 'true'
+    ) {
       setLoadingDetail(false);
       return;
     }

@@ -196,25 +196,27 @@ export function ProgramSummarySection({
               >
                 Sumár dňa ({selectedSummary?.labelShort})
               </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'ai'}
-                onClick={() => {
-                  setMode('ai');
-                  if (!aiData && !aiLoading) {
-                    generateAiSummary('week');
-                  }
-                }}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  mode === 'ai'
-                    ? 'bg-[#141413] text-white'
-                    : 'text-[#57554F] hover:text-[#141413]'
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>AI Sumár</span>
-              </button>
+              {import.meta.env.VITE_STATIC_MODE !== 'true' && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'ai'}
+                  onClick={() => {
+                    setMode('ai');
+                    if (!aiData && !aiLoading) {
+                      generateAiSummary('week');
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    mode === 'ai'
+                      ? 'bg-[#141413] text-white'
+                      : 'text-[#57554F] hover:text-[#141413]'
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>AI Sumár</span>
+                </button>
+              )}
             </div>
 
             <button
