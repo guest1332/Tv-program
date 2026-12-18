@@ -1,0 +1,844 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, Download, Eye, Printer, SlidersHorizontal, X } from 'lucide-react';
+import type {
+  BroadcastItem,
+  ChannelMeta,
+  DayMeta,
+  DaySummary,
+  WeeklyHighlights,
+} from '../types/tv';
+import {
+  buildPaginatedPrintPages,
+  generateStandalonePrintableHtml,
+  MAIN_CHANNEL_IDS,
+  type PrintChannelChunk,
+  type PrintCurateMode,
+  type PrintFilterConfig,
+  type PrintPage,
+} from '../utils/printPagination';
+
+interface PrintPreviewModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  days: DayMeta[];
+  selectedDateKey: string;
+  channels: ChannelMeta[];
+  favoriteChannelIds: string[];
+  broadcastsByDate: Record<string, Record<string, BroadcastItem[]>>;
+  summariesByDate: Record<string, DaySummary>;
+  weeklyHighlights: WeeklyHighlights;
+  initialFilter?: Partial<PrintFilterConfig> | null;
+}
+
+const HOUR_FROM_OPTIONS = Array.from({ length: 24 }, (_, h) => h);
+const HOUR_TO_OPTIONS = Array.from({ length: 24 }, (_, i) => i + 1);
+
+export function PrintPreviewModal({
+  isOpen,
+  onClose,
+  days,
+  selectedDateKey,
+  channels,
+  favoriteChannelIds,
+  broadcastsByDate,
+  summariesByDate,
+  weeklyHighlights,
+  initialFilter,
+}: PrintPreviewModalProps) {
+  const defaultMainIds = useMemo(() => {
+    const mainSet = new Set<string>(MAIN_CHANNEL_IDS);
+    return channels.filter((c) => mainSet.has(c.id)).map((c) => c.id);
+  }, [channels]);
+
+  const [selectedChannelIds, setSelectedChannelIds] = useState<string[]>(defaultMainIds);
+  const [selectedDateKeys, setSelectedDateKeys] = useState<string[]>(() =>
+    days.map((d) => d.dateKey)
+  );
+  const [hourFrom, setHourFrom] = useState<number>(7);
+  const [hourTo, setHourTo] = useState<number>(24);
+  const [curateMode, setCurateMode] = useState<PrintCurateMode>('curated');
+  const [includeSummaryPage, setIncludeSummaryPage] = useState<boolean>(true);
+  const [filtersExpanded, setFiltersExpanded] = useState<boolean>(true);
+
+  const previewTopRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialFilter?.channelIds && initialFilter.channelIds.length > 0) {
+      setSelectedChannelIds(initialFilter.channelIds);
+    } else {
+      setSelectedChannelIds(defaultMainIds);
+    }
+    if (initialFilter?.dateKeys && initialFilter.dateKeys.length > 0) {
+      setSelectedDateKeys(initialFilter.dateKeys);
+    } else {
+      setSelectedDateKeys(days.map((d) => d.dateKey));
+    }
+    setHourFrom(initialFilter?.hourFrom ?? 7);
+    setHourTo(initialFilter?.hourTo ?? 24);
+    setCurateMode(initialFilter?.curateMode ?? 'curated');
+    setIncludeSummaryPage(initialFilter?.includeSummaryPage ?? true);
+  }, [isOpen, initialFilter, defaultMainIds, days]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  const config: PrintFilterConfig = useMemo(
+    () => ({
+      channelIds: selectedChannelIds,
+      dateKeys: selectedDateKeys,
+      hourFrom,
+      hourTo,
+      curateMode,
+      includeSummaryPage,
+    }),
+    [selectedChannelIds, selectedDateKeys, hourFrom, hourTo, curateMode, includeSummaryPage]
+  );
+
+  const pages = useMemo(() => {
+    if (!isOpen) return [];
+    return buildPaginatedPrintPages({
+      config,
+      days,
+      channels,
+      broadcastsByDate,
+      summariesByDate,
+      weeklyHighlights,
+    });
+  }, [isOpen, config, days, channels, broadcastsByDate, summariesByDate, weeklyHighlights]);
+
+  if (!isOpen) return null;
+
+  const skChannels = channels.filter((c) => c.country === 'SK');
+  const czChannels = channels.filter((c) => c.country === 'CZ');
+  const channelSet = new Set(selectedChannelIds);
+  const dateSet = new Set(selectedDateKeys);
+
+  const toggleDay = (dateKey: string) => {
+    setSelectedDateKeys((prev) =>
+      prev.includes(dateKey) ? prev.filter((k) => k !== dateKey) : [...prev, dateKey]
+    );
+  };
+
+  const toggleChannel = (id: string) => {
+    setSelectedChannelIds((prev) =>
+      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
+    );
+  };
+
+  const applyChannelPreset = (preset: 'main' | 'all' | 'sk' | 'cz' | 'fav' | 'none') => {
+    if (preset === 'main') setSelectedChannelIds(defaultMainIds);
+    else if (preset === 'all') setSelectedChannelIds(channels.map((c) => c.id));
+    else if (preset === 'sk') setSelectedChannelIds(skChannels.map((c) => c.id));
+    else if (preset === 'cz') setSelectedChannelIds(czChannels.map((c) => c.id));
+    else if (preset === 'fav') setSelectedChannelIds(favoriteChannelIds);
+    else setSelectedChannelIds([]);
+  };
+
+  const applyDayPreset = (preset: 'all' | 'weekend' | 'workdays' | 'current') => {
+    if (preset === 'all') {
+      setSelectedDateKeys(days.map((d) => d.dateKey));
+    } else if (preset === 'weekend') {
+      setSelectedDateKeys(
+        days
+          .filter((d) => d.weekdayName === 'Sobota' || d.weekdayName === 'Nedeľa')
+          .map((d) => d.dateKey)
+      );
+    } else if (preset === 'workdays') {
+      setSelectedDateKeys(
+        days
+          .filter((d) => d.weekdayName !== 'Sobota' && d.weekdayName !== 'Nedeľa')
+          .map((d) => d.dateKey)
+      );
+    } else {
+      setSelectedDateKeys([selectedDateKey || days[0]?.dateKey].filter(Boolean));
+    }
+  };
+
+  const handleDownloadHtml = () => {
+    const html = generateStandalonePrintableHtml(
+      pages,
+      `TV Program A4 (${selectedDateKeys.length} dni, ${selectedChannelIds.length} stanic)`
+    );
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tv-program-a4-${selectedDateKeys[0] ?? 'vyber'}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const jumpToPreview = () => {
+    setFiltersExpanded(false);
+    setTimeout(() => {
+      previewTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  };
+
+  const dedupeById = (items: BroadcastItem[]) =>
+    Array.from(new Map(items.map((i) => [i.id, i])).values());
+
+  const renderChannelItemsTable = (items: BroadcastItem[]) => (
+    <table className="w-full border-collapse text-[9px] leading-[1.22]">
+      <tbody>
+        {items.map((item) => (
+          <tr key={item.id} className="border-b border-[#F2F0EA] last:border-b-0">
+            <td className="w-[30px] py-[1.5px] align-top font-mono font-semibold tabular-nums text-[#991B1B]">
+              {item.startTime}
+            </td>
+            <td
+              className={`py-[1.5px] pr-1 align-top ${
+                item.isPrimeTime ? 'font-bold text-[#141413]' : ''
+              }`}
+            >
+              {item.title}
+            </td>
+            <td className="py-[1.5px] text-right align-top text-[7.8px] text-[#68655E] whitespace-nowrap">
+              {item.genreRaw}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+
+  const renderChannelRows = (rows: PrintChannelChunk[][]) => (
+    <div className="space-y-1.5">
+      {rows.map((row, rowIdx) => {
+        const gridColsClass =
+          row.length === 1
+            ? 'grid-cols-1'
+            : row.length === 2
+              ? 'grid-cols-1 sm:grid-cols-2 print:grid-cols-2'
+              : 'grid-cols-1 sm:grid-cols-3 print:grid-cols-3';
+        const isWideSingle = row.length === 1;
+
+        return (
+          <div key={rowIdx} className={`grid ${gridColsClass} gap-1.5 items-stretch print-break-avoid`}>
+            {row.map((chunk) => {
+              const mid = Math.ceil(chunk.items.length / 2);
+              return (
+                <div
+                  key={`${chunk.channel.id}-${chunk.continuationLabel ?? '1'}`}
+                  className="border border-[#D8D5CC] px-2 py-1"
+                >
+                  <div className="flex items-center justify-between border-b border-[#141413] pb-0.5 mb-0.5">
+                    <span className="text-[9.5px] font-bold truncate">
+                      {chunk.channel.name}
+                      {chunk.continuationLabel ? ` (${chunk.continuationLabel})` : ''}
+                    </span>
+                    <span className="text-[8px] font-medium text-[#57554F]">
+                      {chunk.channel.country}
+                    </span>
+                  </div>
+                  {isWideSingle && chunk.items.length > 1 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-x-3">
+                      {renderChannelItemsTable(chunk.items.slice(0, mid))}
+                      {renderChannelItemsTable(chunk.items.slice(mid))}
+                    </div>
+                  ) : (
+                    renderChannelItemsTable(chunk.items)
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const renderSummaryPageContent = (page: PrintPage) => {
+    if (
+      page.summaryScope === 'day' &&
+      page.selectedDateKey &&
+      page.summariesByDate?.[page.selectedDateKey]
+    ) {
+      const s = page.summariesByDate[page.selectedDateKey];
+      const boxes = [
+        { title: 'Večerné tipy (Prime Time)', items: dedupeById(s.topPicks) },
+        { title: 'Filmy dňa', items: dedupeById(s.films) },
+        { title: 'Športové prenosy', items: dedupeById(s.sports) },
+        {
+          title: 'Dokumenty a pre deti',
+          items: dedupeById([...s.docsAndNews.slice(0, 6), ...s.kidsAndFamily.slice(0, 6)]),
+        },
+      ];
+      return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-2.5">
+          {boxes.map((box) => (
+            <div key={box.title} className="border border-[#D8D5CC] p-2">
+              <h3 className="border-b border-[#E5E3DC] pb-1 text-[10.5px] font-bold text-[#141413]">
+                {box.title}
+              </h3>
+              <ul className="mt-1 divide-y divide-[#F3F1EC] text-[9px]">
+                {box.items.slice(0, 12).map((i) => (
+                  <li key={i.id} className="py-0.5">
+                    <span className="font-mono font-semibold text-[#991B1B] mr-1.5">
+                      {i.startTime}
+                    </span>
+                    <span className="font-semibold">{i.channelName}</span> — {i.title}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    const wh = page.weeklyHighlights;
+    const weekBoxes = [
+      { title: 'Hlavný večerný program', items: dedupeById(wh?.primeTimePicks ?? []) },
+      {
+        title: 'Filmy a rozprávky',
+        items: dedupeById([...(wh?.topFilms ?? []).slice(0, 5), ...(wh?.topKids ?? []).slice(0, 4)]),
+      },
+      { title: 'Športové prenosy', items: dedupeById(wh?.topSports ?? []) },
+      { title: 'Dokumenty a publicistika', items: dedupeById(wh?.topDocs ?? []) },
+    ];
+
+    const summaryDays = page.days ?? days;
+    const matrix = page.primeTimeMatrix;
+
+    return (
+      <div className="space-y-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-2">
+          {weekBoxes.map((box) => (
+            <div key={box.title} className="border border-[#D8D5CC] p-2">
+              <h3 className="border-b border-[#E5E3DC] pb-0.5 text-[10px] font-bold text-[#141413]">
+                {box.title}
+              </h3>
+              <ul className="mt-1 divide-y divide-[#F3F1EC] text-[8.8px]">
+                {box.items.slice(0, 9).map((i) => (
+                  <li key={i.id} className="py-[1.5px]">
+                    <span className="font-mono font-semibold text-[#991B1B] mr-1">
+                      {i.dateKey.slice(8, 10)}.{i.dateKey.slice(5, 7)}. {i.startTime}
+                    </span>
+                    <span className="font-semibold">{i.channelName}</span> — {i.title}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div
+          className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 print:grid-cols-7 gap-1.5"
+        >
+          {summaryDays.map((d) => {
+            const ds = page.summariesByDate?.[d.dateKey];
+            return (
+              <div key={d.dateKey} className="border border-[#D8D5CC] p-1.5">
+                <div className="border-b border-[#E5E3DC] pb-0.5 text-[9px] font-bold text-[#141413]">
+                  {d.labelShort}
+                </div>
+                <div className="mt-1 space-y-0.5 text-[8px]">
+                  {(ds?.topPicks ?? []).slice(0, 5).map((p) => (
+                    <div key={p.id}>
+                      <span className="font-mono font-semibold text-[#991B1B]">{p.startTime}</span>{' '}
+                      <span className="font-semibold">{p.channelName}</span> {p.title}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {matrix && matrix.channels.length > 0 && (
+          <div className="border border-[#D8D5CC] p-2 overflow-x-auto">
+            <div className="text-[10px] font-bold text-[#141413] mb-1">
+              Večerný prehľad hlavných staníc (cca 20:00 CET)
+            </div>
+            <table className="w-full min-w-[520px] border-collapse text-[8px]">
+              <thead>
+                <tr className="border-b border-[#141413] bg-[#FAF9F6] text-left">
+                  <th className="py-1 px-1">Deň</th>
+                  {matrix.channels.map((ch) => (
+                    <th key={ch.id} className="py-1 px-1">
+                      {ch.name}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#ECEAE3]">
+                {matrix.rows.map((row) => (
+                  <tr key={row.day.dateKey}>
+                    <td className="py-1 px-1 font-bold whitespace-nowrap">{row.day.labelShort}</td>
+                    {row.cells.map((cell) => (
+                      <td key={cell.channel.id} className="py-1 px-1 align-top">
+                        {cell.item ? (
+                          <>
+                            <span className="font-mono font-semibold text-[#991B1B] mr-1">
+                              {cell.item.startTime}
+                            </span>
+                            <span>{cell.item.title}</span>
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex h-[100dvh] flex-col bg-[#E8E5DC] print:static print:block print:h-auto print:bg-white"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Pokročilý generátor tlače A4"
+    >
+      {/* Compact Sticky Top Action Bar */}
+      <div className="shrink-0 border-b border-[#D8D5CC] bg-[#FAF9F6] px-3 py-2.5 sm:px-6 print:hidden">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-serif text-base sm:text-lg font-semibold text-[#141413]">
+              Tlač na A4
+            </h2>
+            <span
+              className={`font-mono text-xs tabular-nums font-semibold ${
+                pages.length <= 10 ? 'text-[#166534]' : 'text-[#B45309]'
+              }`}
+            >
+              {pages.length}{' '}
+              {pages.length === 1 ? 'strana' : pages.length < 5 ? 'strany' : 'strán'}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setFiltersExpanded((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-md border border-[#D8D5CC] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#141413] hover:bg-[#F3F1EC] cursor-pointer whitespace-nowrap"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>Filtre</span>
+              {filtersExpanded ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => window.print()}
+              disabled={pages.length === 0}
+              className="inline-flex items-center gap-1 rounded-md bg-[#991B1B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#7F1D1D] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              <span>Vytlačiť</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadHtml}
+              disabled={pages.length === 0}
+              className="inline-flex items-center gap-1 rounded-md border border-[#D8D5CC] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#141413] hover:bg-[#F3F1EC] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>HTML</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Zavrieť náhľad tlače"
+              className="rounded-md p-1.5 text-[#57554F] hover:bg-[#ECEAE3] hover:text-[#141413] cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Unified Touch-Scrollable Body (Filters + Live A4 Preview) */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain print:overflow-visible">
+        {/* Advanced Filters Section */}
+        {filtersExpanded && (
+          <div className="border-b border-[#D8D5CC] bg-[#FAF9F6] px-3 py-3 sm:px-6 print:hidden">
+            <div className="mx-auto max-w-[1280px] rounded-lg border border-[#E5E3DC] bg-white p-3.5 sm:p-4 space-y-4">
+              {/* Row 1: Days + Hours + Density */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                {/* Days multi-select */}
+                <div className="lg:col-span-5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#141413]">
+                      1. Vyberte dni ({selectedDateKeys.length}/{days.length})
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => applyDayPreset('all')}
+                        className="text-[#991B1B] font-semibold hover:underline cursor-pointer py-0.5"
+                      >
+                        Všetkých 7
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyDayPreset('workdays')}
+                        className="text-[#57554F] hover:text-[#141413] hover:underline cursor-pointer py-0.5"
+                      >
+                        Pracovné
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyDayPreset('weekend')}
+                        className="text-[#57554F] hover:text-[#141413] hover:underline cursor-pointer py-0.5"
+                      >
+                        Víkend
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyDayPreset('current')}
+                        className="text-[#57554F] hover:text-[#141413] hover:underline cursor-pointer py-0.5"
+                      >
+                        Len aktuálny
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {days.map((day) => {
+                      const active = dateSet.has(day.dateKey);
+                      return (
+                        <button
+                          key={day.dateKey}
+                          type="button"
+                          onClick={() => toggleDay(day.dateKey)}
+                          className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                            active
+                              ? 'border-[#991B1B] bg-[#991B1B] text-white'
+                              : 'border-[#E5E3DC] bg-[#FAF9F6] text-[#57554F] hover:text-[#141413]'
+                          }`}
+                        >
+                          {day.labelShort}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Hours Od - Do */}
+                <div className="lg:col-span-4 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#141413]">
+                      2. Hodiny od – do (CET)
+                    </span>
+                    <div className="flex items-center gap-2 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setHourFrom(7);
+                          setHourTo(24);
+                        }}
+                        className="text-[#57554F] hover:text-[#141413] hover:underline cursor-pointer py-0.5"
+                      >
+                        07–24
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setHourFrom(16);
+                          setHourTo(23);
+                        }}
+                        className="text-[#57554F] hover:text-[#141413] hover:underline cursor-pointer py-0.5"
+                      >
+                        16–23
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setHourFrom(19);
+                          setHourTo(23);
+                        }}
+                        className="text-[#991B1B] font-semibold hover:underline cursor-pointer py-0.5"
+                      >
+                        19–23 (Večer)
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <label className="flex items-center gap-1.5 text-xs text-[#57554F]">
+                      <span>Od:</span>
+                      <select
+                        value={hourFrom}
+                        onChange={(e) => setHourFrom(Number(e.target.value))}
+                        className="rounded-md border border-[#D8D5CC] bg-[#FAF9F6] px-2.5 py-2 font-mono text-xs text-[#141413]"
+                      >
+                        {HOUR_FROM_OPTIONS.map((h) => (
+                          <option key={h} value={h}>
+                            {String(h).padStart(2, '0')}:00
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <span className="text-[#68655E]">—</span>
+                    <label className="flex items-center gap-1.5 text-xs text-[#57554F]">
+                      <span>Do:</span>
+                      <select
+                        value={hourTo}
+                        onChange={(e) => setHourTo(Number(e.target.value))}
+                        className="rounded-md border border-[#D8D5CC] bg-[#FAF9F6] px-2.5 py-2 font-mono text-xs text-[#141413]"
+                      >
+                        {HOUR_TO_OPTIONS.map((h) => (
+                          <option key={h} value={h}>
+                            {String(h).padStart(2, '0')}:00
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Density & Summary */}
+                <div className="lg:col-span-3 space-y-2">
+                  <span className="block text-xs font-semibold text-[#141413]">
+                    3. Rozsah relácií na stanicu
+                  </span>
+                  <div className="inline-flex items-center gap-1 rounded-md border border-[#E5E3DC] bg-[#FAF9F6] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setCurateMode('curated')}
+                      className={`rounded px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                        curateMode === 'curated'
+                          ? 'bg-[#141413] text-white'
+                          : 'text-[#57554F] hover:text-[#141413]'
+                      }`}
+                    >
+                      Kľúčové relácie
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCurateMode('all')}
+                      className={`rounded px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                        curateMode === 'all'
+                          ? 'bg-[#141413] text-white'
+                          : 'text-[#57554F] hover:text-[#141413]'
+                      }`}
+                    >
+                      Úplne všetky
+                    </button>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs text-[#57554F] cursor-pointer pt-0.5">
+                    <input
+                      type="checkbox"
+                      checked={includeSummaryPage}
+                      onChange={(e) => setIncludeSummaryPage(e.target.checked)}
+                      className="h-4 w-4 accent-[#991B1B]"
+                    />
+                    <span>Úvodná strana so sumárom</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Row 2: Stations Multi-select */}
+              <div className="border-t border-[#ECEAE3] pt-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#141413]">
+                    4. Vyberte stanice ({selectedChannelIds.length}/{channels.length})
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => applyChannelPreset('main')}
+                      className="font-semibold text-[#991B1B] hover:underline cursor-pointer py-0.5"
+                    >
+                      Hlavné (12)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyChannelPreset('sk')}
+                      className="text-[#57554F] hover:text-[#141413] hover:underline cursor-pointer py-0.5"
+                    >
+                      Len SK ({skChannels.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyChannelPreset('cz')}
+                      className="text-[#57554F] hover:text-[#141413] hover:underline cursor-pointer py-0.5"
+                    >
+                      Len CZ ({czChannels.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyChannelPreset('fav')}
+                      className="text-[#57554F] hover:text-[#141413] hover:underline cursor-pointer py-0.5"
+                    >
+                      Obľúbené ({favoriteChannelIds.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyChannelPreset('all')}
+                      className="text-[#57554F] hover:text-[#141413] hover:underline cursor-pointer py-0.5"
+                    >
+                      Všetky ({channels.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyChannelPreset('none')}
+                      className="text-[#57554F] hover:text-[#141413] hover:underline cursor-pointer py-0.5"
+                    >
+                      Zrušiť výber
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div>
+                    <span className="block text-[11px] font-semibold text-[#68655E] mb-1.5">
+                      Slovenské stanice
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {skChannels.map((ch) => {
+                        const active = channelSet.has(ch.id);
+                        return (
+                          <button
+                            key={ch.id}
+                            type="button"
+                            onClick={() => toggleChannel(ch.id)}
+                            className={`rounded border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                              active
+                                ? 'border-[#141413] bg-[#141413] text-white'
+                                : 'border-[#E5E3DC] bg-[#FAF9F6] text-[#57554F] hover:text-[#141413]'
+                            }`}
+                          >
+                            {ch.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="block text-[11px] font-semibold text-[#68655E] mb-1.5">
+                      České stanice
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {czChannels.map((ch) => {
+                        const active = channelSet.has(ch.id);
+                        return (
+                          <button
+                            key={ch.id}
+                            type="button"
+                            onClick={() => toggleChannel(ch.id)}
+                            className={`rounded border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                              active
+                                ? 'border-[#141413] bg-[#141413] text-white'
+                                : 'border-[#E5E3DC] bg-[#FAF9F6] text-[#57554F] hover:text-[#141413]'
+                            }`}
+                          >
+                            {ch.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ECEAE3] pt-3">
+                <span className="text-xs text-[#57554F]">
+                  Strany sa plnia priebežne v chronologickom poradí bez zbytočných prázdnych miest.
+                </span>
+                <button
+                  type="button"
+                  onClick={jumpToPreview}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#141413] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#2A2926] cursor-pointer"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>Zobraziť náhľad ({pages.length} str.)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Preview Pages Canvas */}
+        <div ref={previewTopRef} className="p-3 sm:p-8 print:p-0">
+          <div className="space-y-5 print:space-y-0">
+            {pages.length === 0 ? (
+              <div className="mx-auto max-w-lg rounded-lg border border-[#D8D5CC] bg-white p-8 text-center text-sm text-[#57554F]">
+                Pre zvolený výber dní, hodín a staníc nevznikla žiadna strana na tlač. Vyberte aspoň 1 deň a 1 stanicu.
+              </div>
+            ) : (
+              pages.map((page) => (
+                <section
+                  key={page.pageNumber}
+                  className="print-a4-page mx-auto flex w-full max-w-[210mm] sm:min-h-[278mm] flex-col justify-between border border-[#D8D5CC] bg-white p-4 sm:p-7 text-[#141413] shadow-xs print:max-w-none print:min-h-0 print:border-0 print:p-0 print:shadow-none"
+                >
+                  <div>
+                    <header className="flex items-end justify-between border-b-2 border-[#141413] pb-1 mb-2">
+                      <div>
+                        <h1 className="font-serif text-[13px] font-bold leading-tight">
+                          {page.headerTitle}
+                        </h1>
+                        <p className="text-[8.5px] text-[#57554F] mt-0.5">{page.headerSubtitle}</p>
+                      </div>
+                      <span className="font-serif text-[10.5px] font-bold text-[#991B1B] shrink-0">
+                        Vysielanie 7D
+                      </span>
+                    </header>
+
+                    {page.kind === 'summary' ? (
+                      renderSummaryPageContent(page)
+                    ) : (
+                      <div className="space-y-2">
+                        {(page.flowGroups ?? []).map((grp, idx) => (
+                          <div
+                            key={`${grp.dayKey}-${grp.sectionTitle}-${idx}`}
+                            className={
+                              idx > 0 && grp.dayBanner
+                                ? 'border-t-[1.5px] border-[#141413] pt-1.5 mt-2'
+                                : ''
+                            }
+                          >
+                            {grp.dayBanner && (
+                              <div className="mb-1 border-y border-[#D8D5CC] bg-[#F5F3EE] px-2 py-0.5 text-[11px] font-bold text-[#141413]">
+                                {grp.dayBanner}
+                              </div>
+                            )}
+                            <h2 className="mb-1 text-[9px] font-bold uppercase tracking-wider text-[#991B1B]">
+                              {grp.sectionTitle}
+                            </h2>
+                            {renderChannelRows(grp.rows)}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <footer className="mt-2.5 flex items-center justify-between border-t border-[#D8D5CC] pt-1 text-[8px] text-[#57554F]">
+                    <span>Overený TV program · Pásmo Europe/Bratislava (CET)</span>
+                    <span className="font-mono tabular-nums font-medium text-[#141413]">
+                      Strana {page.pageNumber} z {page.totalPages}
+                    </span>
+                  </footer>
+                </section>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

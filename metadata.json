@@ -1,0 +1,6 @@
+{
+  "name": "Vysielanie 7D — SK & CZ TV Program",
+  "description": "Overený 7-dňový televízny program a sumár vysielania pre slovenské a české stanice.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

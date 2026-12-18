@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Fraunces", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #faf9f6;
+    color: #141413;
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Subtle horizontal scrollbar for 7-day matrix without layout clutter */
+.schedule-scroll::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.schedule-scroll::-webkit-scrollbar-track {
+  background: #f2f0ea;
+}
+
+.schedule-scroll::-webkit-scrollbar-thumb {
+  background: #d1cdc2;
+  border-radius: 4px;
+}
+
+.schedule-scroll::-webkit-scrollbar-thumb:hover {
+  background: #aba699;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 10pt;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-expand {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .print-break-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-a4-page {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-a4-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

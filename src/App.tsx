@@ -1,0 +1,224 @@
+import { useCallback, useEffect, useState } from 'react';
+import { BroadcastModal } from './components/BroadcastModal';
+import { LiveNowSection } from './components/LiveNowSection';
+import { PrintPreviewModal } from './components/PrintPreviewModal';
+import { ProgramSummarySection } from './components/ProgramSummarySection';
+import { ScheduleExplorer } from './components/ScheduleExplorer';
+import { SourcesFooterSection } from './components/SourcesFooterSection';
+import { TopBar } from './components/TopBar';
+import type { BroadcastItem, TvSchedulePayload } from './types/tv';
+import type { PrintFilterConfig } from './utils/printPagination';
+
+const FAVORITES_STORAGE_KEY = 'vysielanie7d_favorite_channels';
+const SAVED_TIPS_STORAGE_KEY = 'vysielanie7d_saved_tips';
+
+export default function App() {
+  const [payload, setPayload] = useState<TvSchedulePayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedDateKey, setSelectedDateKey] = useState<string>('');
+  const [activeBroadcast, setActiveBroadcast] = useState<BroadcastItem | null>(null);
+  const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
+  const [printInitialFilter, setPrintInitialFilter] = useState<Partial<PrintFilterConfig> | null>(null);
+
+  const [favoriteChannelIds, setFavoriteChannelIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : ['sk-jednotka', 'sk-markiza', 'sk-joj', 'cz-ct1'];
+    } catch {
+      return ['sk-jednotka', 'sk-markiza', 'sk-joj', 'cz-ct1'];
+    }
+  });
+
+  const [savedBroadcastIds, setSavedBroadcastIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(SAVED_TIPS_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const loadSchedule = useCallback(async (forceRefresh = false) => {
+    if (forceRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    setError(null);
+
+    try {
+      const res = await fetch(forceRefresh ? '/api/schedule?refresh=1' : '/api/schedule');
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || 'Nepodarilo sa načítať overený TV program.');
+      }
+      const typed = data as TvSchedulePayload;
+      setPayload(typed);
+      setSelectedDateKey((prev) =>
+        prev && typed.days.some((d) => d.dateKey === prev)
+          ? prev
+          : typed.days[0]?.dateKey ?? ''
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Chyba pri komunikácii so serverom.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSchedule(false);
+  }, [loadSchedule]);
+
+  const handleToggleFavoriteChannel = (channelId: string) => {
+    setFavoriteChannelIds((prev) => {
+      const next = prev.includes(channelId)
+        ? prev.filter((id) => id !== channelId)
+        : [...prev, channelId];
+      try {
+        localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const handleToggleSavedBroadcast = (item: BroadcastItem) => {
+    setSavedBroadcastIds((prev) => {
+      const next = prev.includes(item.id)
+        ? prev.filter((id) => id !== item.id)
+        : [...prev, item.id];
+      try {
+        localStorage.setItem(SAVED_TIPS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FAF9F6] text-[#141413]">
+      <TopBar isRefreshing={refreshing} onRefresh={() => loadSchedule(true)} />
+
+      {loading && !payload && (
+        <main className="mx-auto max-w-[1360px] px-4 py-12 sm:px-6 lg:px-8">
+          <div className="space-y-6">
+            <div className="h-10 w-2/3 rounded bg-[#EAE7DF]" />
+            <div className="h-5 w-1/2 rounded bg-[#EAE7DF]" />
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-4 pt-4">
+              {[0, 1, 2, 3].map((idx) => (
+                <div
+                  key={idx}
+                  className="h-72 rounded-lg border border-[#E5E3DC] bg-white p-5 space-y-3"
+                >
+                  <div className="h-5 w-3/4 rounded bg-[#EFECE5]" />
+                  <div className="h-4 w-full rounded bg-[#F5F3EE]" />
+                  <div className="h-4 w-5/6 rounded bg-[#F5F3EE]" />
+                  <div className="h-4 w-4/6 rounded bg-[#F5F3EE]" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </main>
+      )}
+
+      {error && !payload && (
+        <main className="mx-auto max-w-2xl px-4 py-20 text-center">
+          <h1 className="font-serif text-2xl font-semibold text-[#141413]">
+            Nepodarilo sa načítať overený TV program
+          </h1>
+          <p className="mt-2 text-sm text-[#57554F]">{error}</p>
+          <button
+            type="button"
+            onClick={() => loadSchedule(true)}
+            className="mt-6 rounded-md bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#2A2926] cursor-pointer"
+          >
+            Skúsiť znova
+          </button>
+        </main>
+      )}
+
+      {payload && (
+        <main className={printPreviewOpen ? 'print:hidden' : ''}>
+          {error && (
+            <div className="border-b border-[#E5C9C9] bg-[#FDF6F6] px-4 py-2.5 text-center text-xs text-[#7F1D1D]">
+              Aktualizácia zlyhala: {error}. Zobrazujem posledný overený program.
+            </div>
+          )}
+
+          <ProgramSummarySection
+            days={payload.days}
+            selectedDateKey={selectedDateKey}
+            onSelectDay={setSelectedDateKey}
+            channels={payload.channels}
+            broadcastsByDate={payload.broadcastsByDate}
+            summariesByDate={payload.summariesByDate}
+            weeklyHighlights={payload.weeklyHighlights}
+            totalChannels={payload.channels.length}
+            generatedAtCet={payload.generatedAtCet}
+            onOpenBroadcast={setActiveBroadcast}
+            onOpenPrintPreview={() => {
+              setPrintInitialFilter(null);
+              setPrintPreviewOpen(true);
+            }}
+          />
+
+          <LiveNowSection
+            channels={payload.channels}
+            todayDateKey={payload.days[0]?.dateKey ?? selectedDateKey}
+            broadcastsByDate={payload.broadcastsByDate}
+            onOpenBroadcast={setActiveBroadcast}
+          />
+
+          <ScheduleExplorer
+            days={payload.days}
+            selectedDateKey={selectedDateKey}
+            onSelectDay={setSelectedDateKey}
+            channels={payload.channels}
+            broadcastsByDate={payload.broadcastsByDate}
+            favoriteChannelIds={favoriteChannelIds}
+            onToggleFavoriteChannel={handleToggleFavoriteChannel}
+            savedBroadcastIds={savedBroadcastIds}
+            onOpenBroadcast={setActiveBroadcast}
+            onOpenPrintPreview={(cfg) => {
+              setPrintInitialFilter(cfg ?? null);
+              setPrintPreviewOpen(true);
+            }}
+          />
+
+          <SourcesFooterSection
+            sources={payload.sources}
+            generatedAtCet={payload.generatedAtCet}
+          />
+        </main>
+      )}
+
+      {payload && (
+        <PrintPreviewModal
+          isOpen={printPreviewOpen}
+          onClose={() => setPrintPreviewOpen(false)}
+          days={payload.days}
+          selectedDateKey={selectedDateKey}
+          channels={payload.channels}
+          favoriteChannelIds={favoriteChannelIds}
+          broadcastsByDate={payload.broadcastsByDate}
+          summariesByDate={payload.summariesByDate}
+          weeklyHighlights={payload.weeklyHighlights}
+          initialFilter={printInitialFilter}
+        />
+      )}
+
+      <BroadcastModal
+        item={activeBroadcast}
+        isSaved={activeBroadcast ? savedBroadcastIds.includes(activeBroadcast.id) : false}
+        onToggleSave={handleToggleSavedBroadcast}
+        onClose={() => setActiveBroadcast(null)}
+      />
+    </div>
+  );
+}
