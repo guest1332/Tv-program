@@ -123,24 +123,25 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#141413]">
+    <div className="min-h-screen bg-[#F6F8FB] text-[#0F172A]">
       <TopBar isRefreshing={refreshing} onRefresh={() => loadSchedule(true)} />
 
       {loading && !payload && (
         <main className="mx-auto max-w-[1360px] px-4 py-12 sm:px-6 lg:px-8">
-          <div className="space-y-6">
-            <div className="h-10 w-2/3 rounded bg-[#EAE7DF]" />
-            <div className="h-5 w-1/2 rounded bg-[#EAE7DF]" />
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-4 pt-4">
+          <div className="space-y-6 animate-pulse">
+            <div className="h-10 w-2/3 rounded-lg bg-[#E2E8F0]" />
+            <div className="h-5 w-1/2 rounded-md bg-[#E2E8F0]" />
+            <div className="h-56 rounded-xl border border-[#E2E8F0] bg-white p-6" />
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-4">
               {[0, 1, 2, 3].map((idx) => (
                 <div
                   key={idx}
-                  className="h-72 rounded-lg border border-[#E5E3DC] bg-white p-5 space-y-3"
+                  className="h-64 rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-3"
                 >
-                  <div className="h-5 w-3/4 rounded bg-[#EFECE5]" />
-                  <div className="h-4 w-full rounded bg-[#F5F3EE]" />
-                  <div className="h-4 w-5/6 rounded bg-[#F5F3EE]" />
-                  <div className="h-4 w-4/6 rounded bg-[#F5F3EE]" />
+                  <div className="h-5 w-3/4 rounded bg-[#E2E8F0]" />
+                  <div className="h-4 w-full rounded bg-[#F1F5F9]" />
+                  <div className="h-4 w-5/6 rounded bg-[#F1F5F9]" />
+                  <div className="h-4 w-4/6 rounded bg-[#F1F5F9]" />
                 </div>
               ))}
             </div>
@@ -150,14 +151,14 @@ export default function App() {
 
       {error && !payload && (
         <main className="mx-auto max-w-2xl px-4 py-20 text-center">
-          <h1 className="font-serif text-2xl font-semibold text-[#141413]">
+          <h1 className="font-serif text-2xl font-semibold text-[#0F172A]">
             Nepodarilo sa načítať overený TV program
           </h1>
-          <p className="mt-2 text-sm text-[#57554F]">{error}</p>
+          <p className="mt-2 text-sm text-[#64748B]">{error}</p>
           <button
             type="button"
             onClick={() => loadSchedule(true)}
-            className="mt-6 rounded-md bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#2A2926] cursor-pointer"
+            className="mt-6 rounded-lg bg-[#0F172A] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#1E293B] cursor-pointer"
           >
             Skúsiť znova
           </button>
@@ -167,7 +168,7 @@ export default function App() {
       {payload && (
         <main className={printPreviewOpen ? 'print:hidden' : ''}>
           {error && (
-            <div className="border-b border-[#E5C9C9] bg-[#FDF6F6] px-4 py-2.5 text-center text-xs text-[#7F1D1D]">
+            <div className="border-b border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-center text-xs font-medium text-[#991B1B]">
               Aktualizácia zlyhala: {error}. Zobrazujem posledný overený program.
             </div>
           )}

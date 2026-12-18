@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Clock } from 'lucide-react';
 import type { BroadcastItem, ChannelMeta, CountryCode } from '../types/tv';
 
@@ -31,7 +31,12 @@ export function LiveNowSection({
   onOpenBroadcast,
 }: LiveNowSectionProps) {
   const [regionFilter, setRegionFilter] = useState<'ALL' | CountryCode>('ALL');
-  const nowMs = Date.now();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const liveEntries = useMemo(() => {
     const todayBucket = broadcastsByDate[todayDateKey] ?? {};
@@ -46,6 +51,7 @@ export function LiveNowSection({
       current: BroadcastItem | null;
       next: BroadcastItem | null;
       progressPct: number;
+      remainingMin: number;
     }> = [];
 
     for (const channel of orderedChannels) {
@@ -73,14 +79,16 @@ export function LiveNowSection({
       if (!current && !next) continue;
 
       let progressPct = 0;
+      let remainingMin = 0;
       if (current) {
         const startMs = new Date(current.startIso).getTime();
         const stopMs = new Date(current.stopIso).getTime();
         const total = Math.max(1, stopMs - startMs);
         progressPct = Math.min(100, Math.max(4, Math.round(((nowMs - startMs) / total) * 100)));
+        remainingMin = Math.max(1, Math.round((stopMs - nowMs) / 60_000));
       }
 
-      rows.push({ channel, current, next, progressPct });
+      rows.push({ channel, current, next, progressPct, remainingMin });
       if (rows.length >= 12) break;
     }
 
@@ -88,28 +96,28 @@ export function LiveNowSection({
   }, [channels, todayDateKey, broadcastsByDate, regionFilter, nowMs]);
 
   return (
-    <section id="teraz" className="border-b border-[#E5E3DC] bg-white py-9">
+    <section id="teraz" className="border-b border-[#E2E8F0] bg-white py-10 sm:py-12">
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="font-serif text-2xl font-semibold text-[#141413]">
+            <h2 className="font-serif text-2xl sm:text-[26px] font-semibold tracking-tight text-[#0F172A]">
               Práve teraz v televízii
             </h2>
-            <p className="mt-0.5 text-xs text-[#68655E]">
-              Aktuálne vysielanie a bezprostredne nasledujúce relácie na kľúčových staniciach.
+            <p className="mt-1 text-sm text-[#64748B]">
+              Aktuálne vysielanie, zostávajúci čas a nasledujúca relácia na hlavných staniciach.
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-1 rounded-lg border border-[#E5E3DC] bg-[#FAF9F6] p-1 self-start">
+          <div className="inline-flex items-center gap-1 rounded-lg bg-[#F1F5F9] p-1 self-start">
             {(['ALL', 'SK', 'CZ'] as const).map((code) => (
               <button
                 key={code}
                 type="button"
                 onClick={() => setRegionFilter(code)}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
                   regionFilter === code
-                    ? 'bg-[#141413] text-white'
-                    : 'text-[#57554F] hover:text-[#141413]'
+                    ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                    : 'text-[#475569] hover:text-[#0F172A]'
                 }`}
               >
                 {code === 'ALL' ? 'SK + CZ' : code === 'SK' ? 'Slovenské' : 'České'}
@@ -118,16 +126,16 @@ export function LiveNowSection({
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {liveEntries.map(({ channel, current, next, progressPct }) => (
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {liveEntries.map(({ channel, current, next, progressPct, remainingMin }) => (
             <div
               key={channel.id}
-              className="flex flex-col justify-between rounded-lg border border-[#E5E3DC] bg-[#FAF9F6]/60 p-4"
+              className="group/card flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 transition-colors duration-150 hover:border-[#CBD5E1] hover:bg-white"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-[#141413] truncate">{channel.name}</span>
-                  <span className="text-[#68655E] shrink-0">
+                  <span className="font-semibold text-[#0F172A] truncate">{channel.name}</span>
+                  <span className="text-[#64748B] shrink-0">
                     {channel.country} · {channel.network}
                   </span>
                 </div>
@@ -136,26 +144,26 @@ export function LiveNowSection({
                   <button
                     type="button"
                     onClick={() => onOpenBroadcast(current)}
-                    className="mt-2.5 block w-full text-left group cursor-pointer"
+                    className="mt-3 block w-full text-left group cursor-pointer"
                   >
-                    <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#991B1B] font-semibold">
-                      <span>Práve beží</span>
-                      <span>
+                    <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
+                      <span className="font-semibold text-[#1D4ED8]">
                         {current.startTime} – {current.stopTime}
                       </span>
+                      <span className="text-[#64748B]">zostáva {remainingMin} min</span>
                     </div>
-                    <p className="mt-1 text-sm font-semibold text-[#141413] group-hover:text-[#991B1B] transition-colors line-clamp-2">
+                    <p className="mt-1.5 text-[14px] font-semibold leading-snug text-[#0F172A] group-hover:text-[#1D4ED8] transition-colors duration-150 line-clamp-2">
                       {current.title}
                     </p>
-                    <div className="mt-2.5 h-1 w-full overflow-hidden rounded-sm bg-[#E5E3DC]">
+                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
                       <div
-                        className="h-full bg-[#991B1B]"
+                        className="h-full rounded-full bg-[#1D4ED8] transition-transform duration-300"
                         style={{ width: `${progressPct}%` }}
                       />
                     </div>
                   </button>
                 ) : (
-                  <div className="mt-2.5 text-xs text-[#68655E]">
+                  <div className="mt-3 text-xs text-[#64748B]">
                     Čaká na najbližší program
                   </div>
                 )}
@@ -165,11 +173,13 @@ export function LiveNowSection({
                 <button
                   type="button"
                   onClick={() => onOpenBroadcast(next)}
-                  className="mt-3 flex items-center justify-between gap-2 border-t border-[#ECEAE3] pt-2.5 text-left text-xs text-[#57554F] hover:text-[#141413] cursor-pointer"
+                  className="mt-3.5 flex items-center justify-between gap-2 border-t border-[#E2E8F0] pt-2.5 text-left text-xs text-[#475569] hover:text-[#0F172A] transition-colors duration-150 cursor-pointer"
                 >
                   <span className="inline-flex items-center gap-1.5 min-w-0">
-                    <Clock className="h-3 w-3 text-[#68655E] shrink-0" />
-                    <span className="font-mono tabular-nums shrink-0">{next.startTime}</span>
+                    <Clock className="h-3.5 w-3.5 text-[#94A3B8] shrink-0" />
+                    <span className="font-mono font-medium tabular-nums shrink-0 text-[#0F172A]">
+                      {next.startTime}
+                    </span>
                     <span className="truncate">{next.title}</span>
                   </span>
                 </button>

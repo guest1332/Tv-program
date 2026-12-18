@@ -686,7 +686,7 @@ export function generateStandalonePrintableHtml(
             <h1>${esc(page.headerTitle)}</h1>
             <div class="sub">${esc(page.headerSubtitle)}</div>
           </div>
-          <div class="brand">Vysielanie 7D</div>
+          <div class="brand">TV Program CZ/SK</div>
         </header>
         <div class="page-body">${bodyHtml}</div>
         <footer class="page-foot">
@@ -706,54 +706,54 @@ export function generateStandalonePrintableHtml(
 <style>
   @page { size: A4 portrait; margin: 8mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 12px; background: #edeae2; font-family: system-ui, -apple-system, sans-serif; color: #141413; font-size: 9px; line-height: 1.22; }
-  .toolbar { max-width: 210mm; margin: 0 auto 10px; display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px 14px; border: 1px solid #d8d5cc; gap: 8px; flex-wrap: wrap; }
-  .toolbar button { background: #991B1B; color: #fff; border: 0; padding: 8px 14px; font-weight: 600; font-size: 12px; cursor: pointer; border-radius: 4px; }
-  .a4-page { width: 210mm; min-height: 278mm; margin: 0 auto 14px; background: #fff; padding: 8mm; border: 1px solid #d8d5cc; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; break-after: page; }
+  body { margin: 0; padding: 12px; background: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; color: #0f172a; font-size: 9px; line-height: 1.22; }
+  .toolbar { max-width: 210mm; margin: 0 auto 10px; display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; gap: 8px; flex-wrap: wrap; }
+  .toolbar button { background: #1d4ed8; color: #fff; border: 0; padding: 8px 14px; font-weight: 600; font-size: 12px; cursor: pointer; border-radius: 6px; }
+  .a4-page { width: 210mm; min-height: 278mm; margin: 0 auto 14px; background: #fff; padding: 8mm; border: 1px solid #cbd5e1; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; break-after: page; }
   .a4-page:last-child { page-break-after: auto; break-after: auto; }
-  .page-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #141413; padding-bottom: 4px; margin-bottom: 6px; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #0f172a; padding-bottom: 4px; margin-bottom: 6px; }
   .page-head h1 { margin: 0; font-size: 13px; font-weight: 700; }
-  .page-head .sub { font-size: 8.5px; color: #57554F; margin-top: 1px; }
-  .page-head .brand { font-size: 10px; font-weight: 700; color: #991B1B; }
+  .page-head .sub { font-size: 8.5px; color: #64748b; margin-top: 1px; }
+  .page-head .brand { font-size: 10px; font-weight: 700; color: #1d4ed8; }
   .page-body { flex: 1; }
-  .page-foot { display: flex; justify-content: space-between; border-top: 1px solid #ddd; padding-top: 3px; margin-top: 6px; font-size: 8px; color: #57554F; }
+  .page-foot { display: flex; justify-content: space-between; border-top: 1px solid #cbd5e1; padding-top: 3px; margin-top: 6px; font-size: 8px; color: #64748b; }
   .flow-group { margin-bottom: 6px; }
-  .flow-group.with-divider { border-top: 1.5px solid #141413; padding-top: 5px; margin-top: 6px; }
-  .day-banner { font-size: 11px; font-weight: 700; color: #141413; background: #F5F3EE; border-top: 1px solid #D8D5CC; border-bottom: 1px solid #141413; padding: 2.5px 6px; margin-bottom: 4px; }
-  .sec-title { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #991B1B; margin-bottom: 3px; }
+  .flow-group.with-divider { border-top: 1.5px solid #0f172a; padding-top: 5px; margin-top: 6px; }
+  .day-banner { font-size: 11px; font-weight: 700; color: #0f172a; background: #f1f5f9; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #0f172a; padding: 2.5px 6px; margin-bottom: 4px; }
+  .sec-title { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #1d4ed8; margin-bottom: 3px; }
   .ch-row { display: grid; gap: 6px; margin-bottom: 5px; align-items: stretch; break-inside: avoid; page-break-inside: avoid; }
   .ch-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
   .ch-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
   .ch-row.cols-1 { grid-template-columns: 1fr; }
-  .ch-card { border: 1px solid #d8d5cc; padding: 4px 5px; break-inside: avoid; page-break-inside: avoid; }
-  .ch-head { display: flex; justify-content: space-between; font-weight: 700; font-size: 9.5px; border-bottom: 1px solid #141413; padding-bottom: 2px; margin-bottom: 2px; }
-  .ch-meta { font-weight: 500; font-size: 8px; color: #57554F; }
+  .ch-card { border: 1px solid #cbd5e1; padding: 4px 5px; break-inside: avoid; page-break-inside: avoid; }
+  .ch-head { display: flex; justify-content: space-between; font-weight: 700; font-size: 9.5px; border-bottom: 1px solid #0f172a; padding-bottom: 2px; margin-bottom: 2px; }
+  .ch-meta { font-weight: 500; font-size: 8px; color: #64748b; }
   .wide-split { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   table { width: 100%; border-collapse: collapse; }
-  td { padding: 1.2px 0; vertical-align: top; border-bottom: 1px solid #f0eee8; }
+  td { padding: 1.2px 0; vertical-align: top; border-bottom: 1px solid #f1f5f9; }
   tr:last-child td { border-bottom: 0; }
   tr.prime td.n { font-weight: 700; }
-  td.t { width: 29px; font-family: monospace; font-weight: 600; color: #991B1B; }
+  td.t { width: 29px; font-family: monospace; font-weight: 600; color: #1d4ed8; }
   td.n { padding-right: 4px; }
-  td.g { text-align: right; color: #68655E; font-size: 7.5px; white-space: nowrap; }
+  td.g { text-align: right; color: #64748b; font-size: 7.5px; white-space: nowrap; }
   .sum-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
-  .sum-box { border: 1px solid #d8d5cc; padding: 6px 8px; }
-  .sum-box h3 { margin: 0 0 4px; font-size: 10px; border-bottom: 1px solid #e5e3dc; padding-bottom: 2px; }
+  .sum-box { border: 1px solid #cbd5e1; padding: 6px 8px; }
+  .sum-box h3 { margin: 0 0 4px; font-size: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 2px; }
   .sum-box ul { margin: 0; padding: 0; list-style: none; }
-  .sum-box li { padding: 2px 0; border-bottom: 1px solid #f3f1ec; font-size: 8.8px; }
+  .sum-box li { padding: 2px 0; border-bottom: 1px solid #f1f5f9; font-size: 8.8px; }
   .sum-box li:last-child { border-bottom: 0; }
-  .sum-box .t { font-family: monospace; font-weight: 600; color: #991B1B; margin-right: 4px; }
+  .sum-box .t { font-family: monospace; font-weight: 600; color: #1d4ed8; margin-right: 4px; }
   .day-strip { display: grid; gap: 5px; margin-bottom: 8px; }
-  .day-mini { border: 1px solid #d8d5cc; padding: 5px; }
-  .day-mini-h { font-weight: 700; font-size: 9px; border-bottom: 1px solid #e5e3dc; padding-bottom: 2px; margin-bottom: 3px; }
+  .day-mini { border: 1px solid #cbd5e1; padding: 5px; }
+  .day-mini-h { font-weight: 700; font-size: 9px; border-bottom: 1px solid #e2e8f0; padding-bottom: 2px; margin-bottom: 3px; }
   .day-mini-row { font-size: 8px; margin-bottom: 3px; }
-  .day-mini-row .t { font-family: monospace; color: #991B1B; font-weight: 600; }
-  .pt-matrix { border: 1px solid #d8d5cc; padding: 6px 8px; }
-  .pt-matrix-title { font-weight: 700; font-size: 10px; margin-bottom: 4px; color: #141413; }
-  .pt-matrix th { text-align: left; font-size: 8.5px; border-bottom: 1px solid #141413; padding: 2px 4px; background: #FAF9F6; }
-  .pt-matrix td { font-size: 8px; padding: 2.5px 4px; border-bottom: 1px solid #eee; }
+  .day-mini-row .t { font-family: monospace; color: #1d4ed8; font-weight: 600; }
+  .pt-matrix { border: 1px solid #cbd5e1; padding: 6px 8px; }
+  .pt-matrix-title { font-weight: 700; font-size: 10px; margin-bottom: 4px; color: #0f172a; }
+  .pt-matrix th { text-align: left; font-size: 8.5px; border-bottom: 1px solid #0f172a; padding: 2px 4px; background: #f8fafc; }
+  .pt-matrix td { font-size: 8px; padding: 2.5px 4px; border-bottom: 1px solid #e2e8f0; }
   .pt-matrix td.pt-day { font-weight: 700; white-space: nowrap; }
-  .pt-matrix .t { font-family: monospace; font-weight: 600; color: #991B1B; }
+  .pt-matrix .t { font-family: monospace; font-weight: 600; color: #1d4ed8; }
   @media print {
     body { background: #fff; padding: 0; }
     .toolbar { display: none !important; }
