@@ -146,7 +146,7 @@ export function ProgramSummarySection({
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[#0F172A]">
-              Sumár a tipy na 7 dní
+              Tipy na 7 dní
             </h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B]">
               <span className="font-mono tabular-nums font-medium text-[#0F172A]">
@@ -161,7 +161,7 @@ export function ProgramSummarySection({
               <span aria-hidden="true">·</span>
               <span className="inline-flex items-center gap-1 text-[#047857] font-medium">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Overené {generatedAtCet}</span>
+                <span>Aktualizované {generatedAtCet}</span>
               </span>
             </div>
           </div>
@@ -183,7 +183,7 @@ export function ProgramSummarySection({
                     : 'text-[#475569] hover:text-[#0F172A]'
                 }`}
               >
-                Sumár 7 dní
+                Celý týždeň
               </button>
               <button
                 type="button"
@@ -196,7 +196,7 @@ export function ProgramSummarySection({
                     : 'text-[#475569] hover:text-[#0F172A]'
                 }`}
               >
-                Sumár dňa ({selectedSummary?.labelShort})
+                Deň ({selectedSummary?.labelShort})
               </button>
               {import.meta.env.VITE_STATIC_MODE !== 'true' && (
                 <button
@@ -312,7 +312,7 @@ export function ProgramSummarySection({
                   {
                     key: 'evening',
                     title: 'Večerné tipy',
-                    subtitle: 'Prime-time výber (19:30 – 22:30).',
+                    subtitle: 'Najlepšie relácie večer (19:30 – 22:30).',
                     icon: Tv,
                     items: weeklyHighlights.primeTimePicks.slice(0, 6),
                   },
@@ -447,10 +447,10 @@ export function ProgramSummarySection({
             <div className="flex flex-col gap-3 border-b border-[#F1F5F9] pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="font-serif text-2xl font-semibold text-[#0F172A]">
-                  Sumár dňa: {selectedSummary.labelFull}
+                  Tipy na deň: {selectedSummary.labelFull}
                 </h2>
                 <p className="mt-1 text-xs text-[#64748B]">
-                  Overených {selectedSummary.totalPrograms} relácií na slovenských a českých staniciach.
+                  {selectedSummary.totalPrograms} relácií na slovenských a českých staniciach.
                 </p>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -474,7 +474,7 @@ export function ProgramSummarySection({
             <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
                 <h3 className="text-sm font-semibold text-[#0F172A] border-b border-[#F1F5F9] pb-2">
-                  Večerné tipy (Prime Time)
+                  Večerné tipy
                 </h3>
                 <div className="mt-2">{renderCompactList(selectedSummary.topPicks)}</div>
               </div>

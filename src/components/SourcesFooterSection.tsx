@@ -22,9 +22,9 @@ export function SourcesFooterSection({ sources, generatedAtCet }: SourcesFooterS
             <span aria-hidden="true">·</span>
             <span>Europe/Bratislava (CET/CEST)</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums text-[#047857] inline-flex items-center gap-1 font-medium">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Overené {generatedAtCet}</span>
+            <span className="font-mono tabular-nums text-[#475569] inline-flex items-center gap-1 font-medium">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#047857]" />
+              <span>Aktualizované {generatedAtCet}</span>
             </span>
           </div>
 
@@ -34,7 +34,7 @@ export function SourcesFooterSection({ sources, generatedAtCet }: SourcesFooterS
             aria-expanded={expanded}
             className="inline-flex items-center gap-1.5 self-start sm:self-auto font-medium text-[#475569] hover:text-[#1D4ED8] transition-colors cursor-pointer whitespace-nowrap"
           >
-            <span>Zdroje dát ({sources.length})</span>
+            <span>Odkiaľ sú dáta ({sources.length})</span>
             {expanded ? (
               <ChevronUp className="h-3.5 w-3.5" />
             ) : (

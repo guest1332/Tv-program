@@ -207,6 +207,10 @@ export default function App() {
               onOpenBroadcast={setActiveBroadcast}
               onGoToProgram={handleGoToProgram}
               onGoToSummary={() => handleChangeView('summary')}
+              onOpenPrintPreview={() => {
+                setPrintInitialFilter(null);
+                setPrintPreviewOpen(true);
+              }}
             />
           )}
 

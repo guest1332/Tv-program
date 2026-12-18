@@ -54,11 +54,11 @@ export function PrintPreviewModal({
   const [selectedDateKeys, setSelectedDateKeys] = useState<string[]>(() =>
     days.map((d) => d.dateKey)
   );
-  const [hourFrom, setHourFrom] = useState<number>(7);
-  const [hourTo, setHourTo] = useState<number>(24);
+  const [hourFrom, setHourFrom] = useState<number>(19);
+  const [hourTo, setHourTo] = useState<number>(23);
   const [curateMode, setCurateMode] = useState<PrintCurateMode>('curated');
-  const [includeSummaryPage, setIncludeSummaryPage] = useState<boolean>(true);
-  const [filtersExpanded, setFiltersExpanded] = useState<boolean>(true);
+  const [includeSummaryPage, setIncludeSummaryPage] = useState<boolean>(false);
+  const [filtersExpanded, setFiltersExpanded] = useState<boolean>(false);
   const [printNotice, setPrintNotice] = useState<'iframe_blocked' | null>(null);
 
   const previewTopRef = useRef<HTMLDivElement | null>(null);
@@ -66,22 +66,35 @@ export function PrintPreviewModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    if (initialFilter?.channelIds && initialFilter.channelIds.length > 0) {
-      setSelectedChannelIds(initialFilter.channelIds);
+    if (initialFilter) {
+      if (initialFilter.channelIds && initialFilter.channelIds.length > 0) {
+        setSelectedChannelIds(initialFilter.channelIds);
+      } else {
+        setSelectedChannelIds(defaultMainIds);
+      }
+      if (initialFilter.dateKeys && initialFilter.dateKeys.length > 0) {
+        setSelectedDateKeys(initialFilter.dateKeys);
+      } else {
+        setSelectedDateKeys(days.map((d) => d.dateKey));
+      }
+      setHourFrom(initialFilter.hourFrom ?? 7);
+      setHourTo(initialFilter.hourTo ?? 24);
+      setCurateMode(initialFilter.curateMode ?? 'curated');
+      setIncludeSummaryPage(initialFilter.includeSummaryPage ?? true);
+      setFiltersExpanded(false);
     } else {
+      // Friendly default for newcomers: Tonight (19:00–23:00), main channels, clean 1-page sheet
+      const tonightKey = selectedDateKey || days[0]?.dateKey;
       setSelectedChannelIds(defaultMainIds);
+      setSelectedDateKeys(tonightKey ? [tonightKey] : days.slice(0, 1).map((d) => d.dateKey));
+      setHourFrom(19);
+      setHourTo(23);
+      setCurateMode('curated');
+      setIncludeSummaryPage(false);
+      setFiltersExpanded(false);
     }
-    if (initialFilter?.dateKeys && initialFilter.dateKeys.length > 0) {
-      setSelectedDateKeys(initialFilter.dateKeys);
-    } else {
-      setSelectedDateKeys(days.map((d) => d.dateKey));
-    }
-    setHourFrom(initialFilter?.hourFrom ?? 7);
-    setHourTo(initialFilter?.hourTo ?? 24);
-    setCurateMode(initialFilter?.curateMode ?? 'curated');
-    setIncludeSummaryPage(initialFilter?.includeSummaryPage ?? true);
     setPrintNotice(null);
-  }, [isOpen, initialFilter, defaultMainIds, days]);
+  }, [isOpen, initialFilter, defaultMainIds, days, selectedDateKey]);
 
   useEffect(() => {
     return () => {
@@ -487,14 +500,14 @@ export function PrintPreviewModal({
       className="fixed inset-0 z-50 flex h-[100dvh] flex-col bg-[#E2E8F0] print:static print:block print:h-auto print:bg-white"
       role="dialog"
       aria-modal="true"
-      aria-label="Pokročilý generátor tlače A4"
+      aria-label="Tlač programu na papier (A4)"
     >
       {/* Compact Sticky Top Action Bar */}
       <div className="shrink-0 border-b border-[#CBD5E1] bg-white px-3 py-2.5 sm:px-6 print:hidden">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <h2 className="font-serif text-base sm:text-lg font-semibold text-[#0F172A]">
-              Tlačové štúdio A4
+              Tlač na papier (A4)
             </h2>
             <span
               className={`font-mono text-xs tabular-nums font-semibold ${
@@ -509,23 +522,9 @@ export function PrintPreviewModal({
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={() => setFiltersExpanded((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer whitespace-nowrap"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>Filtre</span>
-              {filtersExpanded ? (
-                <ChevronUp className="h-3.5 w-3.5" />
-              ) : (
-                <ChevronDown className="h-3.5 w-3.5" />
-              )}
-            </button>
-
-            <button
-              type="button"
               onClick={handlePrint}
               disabled={pages.length === 0}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               <Printer className="h-3.5 w-3.5" />
               <span>Vytlačiť / PDF</span>
@@ -538,7 +537,7 @@ export function PrintPreviewModal({
               className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>HTML</span>
+              <span>Stiahnuť HTML</span>
             </button>
 
             <button
@@ -550,6 +549,68 @@ export function PrintPreviewModal({
               <X className="h-5 w-5" />
             </button>
           </div>
+        </div>
+
+        {/* 3 simple one-click recipes for everyone */}
+        <div className="mx-auto mt-2.5 flex max-w-[1280px] flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const tonightKey = selectedDateKey || days[0]?.dateKey;
+              setSelectedChannelIds(defaultMainIds);
+              setSelectedDateKeys(tonightKey ? [tonightKey] : days.slice(0, 1).map((d) => d.dateKey));
+              setHourFrom(19);
+              setHourTo(23);
+              setCurateMode('curated');
+              setIncludeSummaryPage(false);
+              setFiltersExpanded(false);
+            }}
+            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              !filtersExpanded && isCurrentOnly && isMainChannels && hourFrom === 19 && hourTo === 23 && !includeSummaryPage
+                ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
+                : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]'
+            }`}
+          >
+            Dnes večer (1 strana)
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedChannelIds(defaultMainIds);
+              setSelectedDateKeys(days.map((d) => d.dateKey));
+              setHourFrom(7);
+              setHourTo(24);
+              setCurateMode('curated');
+              setIncludeSummaryPage(true);
+              setFiltersExpanded(false);
+            }}
+            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              !filtersExpanded && isAllDays && isMainChannels && hourFrom === 7 && hourTo === 24
+                ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
+                : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]'
+            }`}
+          >
+            Celý týždeň (hlavné stanice)
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFiltersExpanded((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              filtersExpanded
+                ? 'border-[#0F172A] bg-[#0F172A] text-white'
+                : 'border-[#E2E8F0] bg-white text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]'
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span>Vlastný výber</span>
+            {filtersExpanded ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </button>
         </div>
 
         {printNotice === 'iframe_blocked' && (
@@ -659,7 +720,7 @@ export function PrintPreviewModal({
                 <div className="lg:col-span-4 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-[#0F172A]">
-                      2. Hodiny od – do (CET)
+                      2. Čas od – do
                     </span>
                     <div className="flex items-center gap-2 text-[11px]">
                       <button
@@ -742,7 +803,7 @@ export function PrintPreviewModal({
 
                 <div className="lg:col-span-3 space-y-2">
                   <span className="block text-xs font-semibold text-[#0F172A]">
-                    3. Hustota relácií
+                    3. Koľko relácií zobraziť
                   </span>
                   <div className="inline-flex items-center gap-1 rounded-lg bg-[#F1F5F9] p-1">
                     <button
@@ -754,7 +815,7 @@ export function PrintPreviewModal({
                           : 'text-[#475569] hover:text-[#0F172A]'
                       }`}
                     >
-                      Kľúčové
+                      Len hlavné
                     </button>
                     <button
                       type="button"
@@ -765,7 +826,7 @@ export function PrintPreviewModal({
                           : 'text-[#475569] hover:text-[#0F172A]'
                       }`}
                     >
-                      Všetky
+                      Všetky relácie
                     </button>
                   </div>
                   <label className="flex items-center gap-2 text-xs text-[#475569] cursor-pointer pt-0.5">
@@ -775,7 +836,7 @@ export function PrintPreviewModal({
                       onChange={(e) => setIncludeSummaryPage(e.target.checked)}
                       className="h-4 w-4 rounded accent-[#1D4ED8]"
                     />
-                    <span>Úvodná strana so sumárom</span>
+                    <span>Pridať úvodnú stranu s prehľadom</span>
                   </label>
                 </div>
               </div>

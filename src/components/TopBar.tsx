@@ -13,8 +13,8 @@ interface TopBarProps {
 
 const NAV_ITEMS: Array<{ id: AppView; label: string; shortLabel: string }> = [
   { id: 'now', label: 'Práve v TV', shortLabel: 'Teraz' },
-  { id: 'program', label: 'Program 7 dní', shortLabel: 'Program 7 dní' },
-  { id: 'summary', label: 'Sumár a tipy', shortLabel: 'Sumár a tipy' },
+  { id: 'program', label: 'Program', shortLabel: 'Program' },
+  { id: 'summary', label: 'Tipy', shortLabel: 'Tipy' },
 ];
 
 export function TopBar({
@@ -79,8 +79,8 @@ export function TopBar({
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-white shadow-[0_1px_2px_rgba(29,78,216,0.25)] hover:bg-[#1E40AF] active:scale-[0.99] transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
             >
               <Printer className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Tlač / PDF na A4</span>
-              <span className="sm:hidden">Tlač A4</span>
+              <span className="hidden sm:inline">Vytlačiť</span>
+              <span className="sm:hidden">Tlač</span>
             </button>
           )}
         </div>

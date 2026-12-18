@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Clock, Film, ShieldCheck, Tv } from 'lucide-react';
+import { ArrowRight, Clock, Film, Printer, Tv } from 'lucide-react';
 import type {
   BroadcastItem,
   ChannelMeta,
@@ -20,6 +20,7 @@ interface LiveNowSectionProps {
   onOpenBroadcast: (item: BroadcastItem) => void;
   onGoToProgram: (dateKey?: string) => void;
   onGoToSummary: () => void;
+  onOpenPrintPreview: () => void;
 }
 
 const FEATURED_CHANNEL_IDS = [
@@ -48,6 +49,7 @@ export function LiveNowSection({
   onOpenBroadcast,
   onGoToProgram,
   onGoToSummary,
+  onOpenPrintPreview,
 }: LiveNowSectionProps) {
   const [regionFilter, setRegionFilter] = useState<'ALL' | CountryCode>('ALL');
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -155,12 +157,9 @@ export function LiveNowSection({
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B]">
               <span className="font-medium text-[#0F172A]">{todayMeta?.labelFull}</span>
               <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{totalChannels} staníc SK/CZ</span>
+              <span className="tabular-nums">{totalChannels} staníc</span>
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 text-[#047857] font-medium">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Overené {generatedAtCet}</span>
-              </span>
+              <span>Aktualizované {generatedAtCet}</span>
             </div>
           </div>
 
@@ -252,7 +251,7 @@ export function LiveNowSection({
             <div className="flex items-center gap-2">
               <Tv className="h-4 w-4 text-[#1D4ED8]" />
               <h2 className="font-serif text-lg sm:text-xl font-semibold text-[#0F172A]">
-                Dnes večer (okolo 20:00)
+                Dnes večer
               </h2>
             </div>
             <div className="flex items-center gap-3 text-xs font-semibold">
@@ -261,14 +260,14 @@ export function LiveNowSection({
                 onClick={onGoToSummary}
                 className="text-[#475569] hover:text-[#0F172A] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
               >
-                7-dňový sumár
+                Tipy na týždeň
               </button>
               <button
                 type="button"
                 onClick={() => onGoToProgram(todayDateKey)}
                 className="inline-flex items-center gap-1 text-[#1D4ED8] hover:text-[#1E40AF] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
               >
-                <span>Celý rozpis</span>
+                <span>Všetky stanice</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -330,21 +329,55 @@ export function LiveNowSection({
           )}
         </div>
 
-        {/* Fast jump strip for the next 7 days */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 schedule-scroll">
-          <span className="text-xs font-semibold text-[#64748B] whitespace-nowrap shrink-0">
-            Rýchly výber dňa:
-          </span>
-          {days.map((day) => (
-            <button
-              key={day.dateKey}
-              type="button"
-              onClick={() => onGoToProgram(day.dateKey)}
-              className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:border-[#1D4ED8] hover:text-[#1D4ED8] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              {day.labelShort}
-            </button>
-          ))}
+        {/* 3 obvious starting actions for newcomers */}
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => onGoToProgram(todayDateKey)}
+            className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-left hover:border-[#1D4ED8] hover:bg-[#EFF6FF]/40 transition-colors cursor-pointer"
+          >
+            <div>
+              <span className="block text-sm font-semibold text-[#0F172A]">
+                Program na 7 dní
+              </span>
+              <span className="block text-xs text-[#64748B]">
+                Všetky dni, stanice a vyhľadávanie
+              </span>
+            </div>
+            <ArrowRight className="h-4 w-4 text-[#1D4ED8] shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onGoToSummary}
+            className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-left hover:border-[#1D4ED8] hover:bg-[#EFF6FF]/40 transition-colors cursor-pointer"
+          >
+            <div>
+              <span className="block text-sm font-semibold text-[#0F172A]">
+                Tipy na týždeň
+              </span>
+              <span className="block text-xs text-[#64748B]">
+                Večerné filmy, šport a pre rodinu
+              </span>
+            </div>
+            <Film className="h-4 w-4 text-[#1D4ED8] shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenPrintPreview}
+            className="flex items-center justify-between gap-3 rounded-xl border border-[#1D4ED8]/30 bg-[#EFF6FF]/65 px-4 py-3 text-left hover:border-[#1D4ED8] hover:bg-[#EFF6FF] transition-colors cursor-pointer"
+          >
+            <div>
+              <span className="block text-sm font-semibold text-[#1E3A8A]">
+                Vytlačiť na papier
+              </span>
+              <span className="block text-xs text-[#1D4ED8]">
+                Hotový večer na 1 stranu alebo týždeň
+              </span>
+            </div>
+            <Printer className="h-4 w-4 text-[#1D4ED8] shrink-0" />
+          </button>
         </div>
       </div>
     </section>

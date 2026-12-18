@@ -239,69 +239,39 @@ export function ScheduleExplorer({
     setSearchAllDays(false);
   };
 
+  const activeExtraFiltersCount =
+    (genreFilter !== 'all' ? 1 : 0) +
+    (timeWindow !== 'highlights' ? 1 : 0) +
+    (regionTab === 'favorites' || regionTab === 'saved' || regionTab === 'custom' ? 1 : 0) +
+    (layoutMode !== 'columns' ? 1 : 0);
+
   return (
     <section id="program" className="bg-[#F6F8FB] py-5 sm:py-8">
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[#0F172A]">
-              Kompletný TV program na 7 dní
+              Program na 7 dní
             </h1>
             <p className="mt-0.5 text-xs sm:text-sm text-[#64748B]">
-              Filtrujte podľa staníc, žánru alebo presných hodín a vygenerujte si čistý prehľad na tlač.
+              Vyberte si deň, stanicu alebo vyhľadajte konkrétnu reláciu.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start print:hidden">
-            <div className="inline-flex items-center gap-1 rounded-lg bg-[#E2E8F0]/75 p-1">
-              <button
-                type="button"
-                onClick={() => setLayoutMode('columns')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
-                  layoutMode === 'columns'
-                    ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
-                    : 'text-[#475569] hover:text-[#0F172A]'
-                }`}
-              >
-                <Columns3 className="h-3.5 w-3.5" />
-                <span>Stĺpce</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLayoutMode('timeline')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
-                  layoutMode === 'timeline'
-                    ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
-                    : 'text-[#475569] hover:text-[#0F172A]'
-                }`}
-              >
-                <List className="h-3.5 w-3.5" />
-                <span>Časová os</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowAdvancedFilters((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
-                showAdvancedFilters || regionTab === 'custom' || timeWindow === 'custom'
-                  ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
-                  : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:bg-[#F8FAFC]'
-              }`}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>Pokročilé filtre</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={openPrintWithCurrentFilters}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 py-2 text-xs font-semibold text-white shadow-[0_1px_2px_rgba(29,78,216,0.28)] hover:bg-[#1E40AF] active:scale-[0.99] transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              <span>Tlač / PDF</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowAdvancedFilters((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 self-start print:hidden ${
+              showAdvancedFilters || activeExtraFiltersCount > 0
+                ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
+                : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:bg-[#F8FAFC]'
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span>
+              Viac filtrov{activeExtraFiltersCount > 0 ? ` (${activeExtraFiltersCount})` : ''}
+            </span>
+          </button>
         </div>
 
         {/* 7-day selector bar */}
@@ -328,19 +298,16 @@ export function ScheduleExplorer({
           })}
         </div>
 
-        {/* Filter toolbar */}
+        {/* Simplified filter toolbar */}
         <div className="mt-4 surface-card rounded-xl p-4 sm:p-5 space-y-4 print:hidden">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
                   { id: 'main', label: `Hlavné (${mainCount})` },
+                  { id: 'SK', label: `Slovenské (${skCount})` },
+                  { id: 'CZ', label: `České (${czCount})` },
                   { id: 'all', label: `Všetky (${channels.length})` },
-                  { id: 'SK', label: `SK (${skCount})` },
-                  { id: 'CZ', label: `CZ (${czCount})` },
-                  { id: 'favorites', label: `Obľúbené (${favoriteChannelIds.length})` },
-                  { id: 'saved', label: `Uložené (${savedBroadcastIds.length})` },
-                  { id: 'custom', label: `Vlastný výber (${customChannelIds.length})` },
                 ] as const
               ).map((tab) => (
                 <button
@@ -381,62 +348,129 @@ export function ScheduleExplorer({
                 )}
               </div>
 
-              <label className="inline-flex items-center gap-2 text-xs text-[#475569] cursor-pointer select-none whitespace-nowrap">
-                <input
-                  type="checkbox"
-                  checked={searchAllDays}
-                  onChange={(e) => setSearchAllDays(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded accent-[#1D4ED8]"
-                />
-                <span>Vo všetkých 7 dňoch</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 border-t border-[#F1F5F9] pt-3.5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {GENRE_OPTIONS.map((g) => (
-                <button
-                  key={g.value}
-                  type="button"
-                  onClick={() => setGenreFilter(g.value)}
-                  className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
-                    genreFilter === g.value
-                      ? 'bg-[#EFF6FF] text-[#1D4ED8] font-semibold'
-                      : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
-                  }`}
-                >
-                  {g.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {TIME_WINDOWS.map((tw) => (
-                <button
-                  key={tw.value}
-                  type="button"
-                  onClick={() => setTimeWindow(tw.value)}
-                  className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
-                    timeWindow === tw.value
-                      ? 'border-[#0F172A] bg-[#0F172A] text-white'
-                      : 'border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A]'
-                  }`}
-                >
-                  {tw.label}
-                </button>
-              ))}
-              {timeWindow === 'custom' && (
-                <span className="font-mono text-xs font-semibold text-[#1D4ED8] px-1.5">
-                  {String(hourFrom).padStart(2, '0')}:00–{String(hourTo).padStart(2, '0')}:00
-                </span>
+              {searchQuery.trim().length > 0 && (
+                <label className="inline-flex items-center gap-2 text-xs text-[#475569] cursor-pointer select-none whitespace-nowrap">
+                  <input
+                    type="checkbox"
+                    checked={searchAllDays}
+                    onChange={(e) => setSearchAllDays(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded accent-[#1D4ED8]"
+                  />
+                  <span>Vo všetkých dňoch</span>
+                </label>
               )}
             </div>
           </div>
 
           {showAdvancedFilters && (
             <div className="border-t border-[#E2E8F0] pt-4 space-y-4">
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              {/* Secondary views: Favorites, Saved, Custom, Layout & Print this selection */}
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'favorites', label: `Obľúbené (${favoriteChannelIds.length})` },
+                      { id: 'saved', label: `Uložené (${savedBroadcastIds.length})` },
+                      { id: 'custom', label: `Vlastný výber (${customChannelIds.length})` },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setRegionTab(tab.id)}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        regionTab === tab.id
+                          ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
+                          : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:text-[#0F172A]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-1 rounded-lg bg-[#F1F5F9] p-1">
+                    <button
+                      type="button"
+                      onClick={() => setLayoutMode('columns')}
+                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                        layoutMode === 'columns'
+                          ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                          : 'text-[#475569] hover:text-[#0F172A]'
+                      }`}
+                    >
+                      <Columns3 className="h-3.5 w-3.5" />
+                      <span>Stĺpce</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLayoutMode('timeline')}
+                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                        layoutMode === 'timeline'
+                          ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                          : 'text-[#475569] hover:text-[#0F172A]'
+                      }`}
+                    >
+                      <List className="h-3.5 w-3.5" />
+                      <span>Zoznam podľa času</span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={openPrintWithCurrentFilters}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#1D4ED8] bg-[#EFF6FF] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE] cursor-pointer whitespace-nowrap"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    <span>Vytlačiť tento výber</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Genre & Time windows */}
+              <div className="flex flex-col gap-3 border-t border-[#F1F5F9] pt-3.5 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {GENRE_OPTIONS.map((g) => (
+                    <button
+                      key={g.value}
+                      type="button"
+                      onClick={() => setGenreFilter(g.value)}
+                      className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+                        genreFilter === g.value
+                          ? 'bg-[#EFF6FF] text-[#1D4ED8] font-semibold'
+                          : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+                      }`}
+                    >
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {TIME_WINDOWS.map((tw) => (
+                    <button
+                      key={tw.value}
+                      type="button"
+                      onClick={() => setTimeWindow(tw.value)}
+                      className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+                        timeWindow === tw.value
+                          ? 'border-[#0F172A] bg-[#0F172A] text-white'
+                          : 'border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A]'
+                      }`}
+                    >
+                      {tw.label}
+                    </button>
+                  ))}
+                  {timeWindow === 'custom' && (
+                    <span className="font-mono text-xs font-semibold text-[#1D4ED8] px-1.5">
+                      {String(hourFrom).padStart(2, '0')}:00–{String(hourTo).padStart(2, '0')}:00
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 border-t border-[#F1F5F9] pt-3.5 lg:grid-cols-12">
                 {/* Custom hours Od - Do */}
                 <div className="lg:col-span-5 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
