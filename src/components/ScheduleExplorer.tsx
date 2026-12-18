@@ -240,14 +240,14 @@ export function ScheduleExplorer({
   };
 
   return (
-    <section id="program" className="bg-[#F6F8FB] py-10 sm:py-14">
+    <section id="program" className="bg-[#F6F8FB] py-5 sm:py-8">
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[#0F172A]">
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[#0F172A]">
               Kompletný TV program na 7 dní
-            </h2>
-            <p className="mt-1 text-sm text-[#64748B]">
+            </h1>
+            <p className="mt-0.5 text-xs sm:text-sm text-[#64748B]">
               Filtrujte podľa staníc, žánru alebo presných hodín a vygenerujte si čistý prehľad na tlač.
             </p>
           </div>

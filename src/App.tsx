@@ -5,7 +5,7 @@ import { PrintPreviewModal } from './components/PrintPreviewModal';
 import { ProgramSummarySection } from './components/ProgramSummarySection';
 import { ScheduleExplorer } from './components/ScheduleExplorer';
 import { SourcesFooterSection } from './components/SourcesFooterSection';
-import { TopBar } from './components/TopBar';
+import { TopBar, type AppView } from './components/TopBar';
 import type { BroadcastItem, TvSchedulePayload } from './types/tv';
 import type { PrintFilterConfig } from './utils/printPagination';
 
@@ -17,6 +17,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeView, setActiveView] = useState<AppView>('now');
   const [selectedDateKey, setSelectedDateKey] = useState<string>('');
   const [activeBroadcast, setActiveBroadcast] = useState<BroadcastItem | null>(null);
   const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
@@ -122,9 +123,30 @@ export default function App() {
     });
   };
 
+  const handleChangeView = (view: AppView) => {
+    setActiveView(view);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const handleGoToProgram = (dateKey?: string) => {
+    if (dateKey) setSelectedDateKey(dateKey);
+    setActiveView('program');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
   return (
-    <div className="min-h-screen bg-[#F6F8FB] text-[#0F172A]">
-      <TopBar isRefreshing={refreshing} onRefresh={() => loadSchedule(true)} />
+    <div className="min-h-screen flex flex-col bg-[#F6F8FB] text-[#0F172A]">
+      <TopBar
+        activeView={activeView}
+        onChangeView={handleChangeView}
+        isRefreshing={refreshing}
+        onRefresh={() => loadSchedule(true)}
+        hasData={Boolean(payload)}
+        onOpenPrintPreview={() => {
+          setPrintInitialFilter(null);
+          setPrintPreviewOpen(true);
+        }}
+      />
 
       {loading && !payload && (
         <main className="mx-auto max-w-[1360px] px-4 py-12 sm:px-6 lg:px-8">
@@ -166,58 +188,71 @@ export default function App() {
       )}
 
       {payload && (
-        <main className={printPreviewOpen ? 'print:hidden' : ''}>
+        <main className={`flex-1 ${printPreviewOpen ? 'print:hidden' : ''}`}>
           {error && (
             <div className="border-b border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-center text-xs font-medium text-[#991B1B]">
               Aktualizácia zlyhala: {error}. Zobrazujem posledný overený program.
             </div>
           )}
 
-          <ProgramSummarySection
-            days={payload.days}
-            selectedDateKey={selectedDateKey}
-            onSelectDay={setSelectedDateKey}
-            channels={payload.channels}
-            broadcastsByDate={payload.broadcastsByDate}
-            summariesByDate={payload.summariesByDate}
-            weeklyHighlights={payload.weeklyHighlights}
-            totalChannels={payload.channels.length}
-            generatedAtCet={payload.generatedAtCet}
-            onOpenBroadcast={setActiveBroadcast}
-            onOpenPrintPreview={() => {
-              setPrintInitialFilter(null);
-              setPrintPreviewOpen(true);
-            }}
-          />
+          {activeView === 'now' && (
+            <LiveNowSection
+              days={payload.days}
+              channels={payload.channels}
+              todayDateKey={payload.days[0]?.dateKey ?? selectedDateKey}
+              broadcastsByDate={payload.broadcastsByDate}
+              summariesByDate={payload.summariesByDate}
+              totalChannels={payload.channels.length}
+              generatedAtCet={payload.generatedAtCet}
+              onOpenBroadcast={setActiveBroadcast}
+              onGoToProgram={handleGoToProgram}
+              onGoToSummary={() => handleChangeView('summary')}
+            />
+          )}
 
-          <LiveNowSection
-            channels={payload.channels}
-            todayDateKey={payload.days[0]?.dateKey ?? selectedDateKey}
-            broadcastsByDate={payload.broadcastsByDate}
-            onOpenBroadcast={setActiveBroadcast}
-          />
+          {activeView === 'program' && (
+            <ScheduleExplorer
+              days={payload.days}
+              selectedDateKey={selectedDateKey}
+              onSelectDay={setSelectedDateKey}
+              channels={payload.channels}
+              broadcastsByDate={payload.broadcastsByDate}
+              favoriteChannelIds={favoriteChannelIds}
+              onToggleFavoriteChannel={handleToggleFavoriteChannel}
+              savedBroadcastIds={savedBroadcastIds}
+              onOpenBroadcast={setActiveBroadcast}
+              onOpenPrintPreview={(cfg) => {
+                setPrintInitialFilter(cfg ?? null);
+                setPrintPreviewOpen(true);
+              }}
+            />
+          )}
 
-          <ScheduleExplorer
-            days={payload.days}
-            selectedDateKey={selectedDateKey}
-            onSelectDay={setSelectedDateKey}
-            channels={payload.channels}
-            broadcastsByDate={payload.broadcastsByDate}
-            favoriteChannelIds={favoriteChannelIds}
-            onToggleFavoriteChannel={handleToggleFavoriteChannel}
-            savedBroadcastIds={savedBroadcastIds}
-            onOpenBroadcast={setActiveBroadcast}
-            onOpenPrintPreview={(cfg) => {
-              setPrintInitialFilter(cfg ?? null);
-              setPrintPreviewOpen(true);
-            }}
-          />
+          {activeView === 'summary' && (
+            <ProgramSummarySection
+              days={payload.days}
+              selectedDateKey={selectedDateKey}
+              onSelectDay={setSelectedDateKey}
+              channels={payload.channels}
+              broadcastsByDate={payload.broadcastsByDate}
+              summariesByDate={payload.summariesByDate}
+              weeklyHighlights={payload.weeklyHighlights}
+              totalChannels={payload.channels.length}
+              generatedAtCet={payload.generatedAtCet}
+              onOpenBroadcast={setActiveBroadcast}
+              onGoToProgram={handleGoToProgram}
+            />
+          )}
+        </main>
+      )}
 
+      {payload && (
+        <div className={printPreviewOpen ? 'print:hidden' : ''}>
           <SourcesFooterSection
             sources={payload.sources}
             generatedAtCet={payload.generatedAtCet}
           />
-        </main>
+        </div>
       )}
 
       {payload && (

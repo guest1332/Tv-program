@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Calendar, Film, Printer, ShieldCheck, Sparkles, Trophy, Tv } from 'lucide-react';
+import { ArrowRight, Calendar, Film, ShieldCheck, Sparkles, Trophy, Tv } from 'lucide-react';
 import type {
   AiEditorialSummaryResponse,
   BroadcastItem,
@@ -21,7 +21,7 @@ interface ProgramSummarySectionProps {
   totalChannels: number;
   generatedAtCet: string;
   onOpenBroadcast: (item: BroadcastItem) => void;
-  onOpenPrintPreview: () => void;
+  onGoToProgram: (dateKey?: string) => void;
 }
 
 type SummaryMode = 'week' | 'day' | 'ai';
@@ -37,13 +37,18 @@ export function ProgramSummarySection({
   totalChannels,
   generatedAtCet,
   onOpenBroadcast,
-  onOpenPrintPreview,
+  onGoToProgram,
 }: ProgramSummarySectionProps) {
   const [mode, setMode] = useState<SummaryMode>('week');
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
   const [aiScope, setAiScope] = useState<'week' | 'day'>('week');
   const [aiData, setAiData] = useState<AiEditorialSummaryResponse | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+
+  const toggleCardExpanded = (key: string) => {
+    setExpandedCards((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const flagshipChannels = useMemo(() => {
     const map = new Map(channels.map((c) => [c.id, c]));
@@ -136,28 +141,25 @@ export function ProgramSummarySection({
   };
 
   return (
-    <section id="sumar" className="border-b border-[#E2E8F0] bg-[#F6F8FB] py-10 sm:py-14">
+    <section id="sumar" className="bg-[#F6F8FB] py-5 sm:py-8">
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl">
-            <p className="text-xs font-semibold tracking-wide text-[#1D4ED8]">
-              Overený televízny prehľad · Slovensko a Česko
-            </p>
-            <h1 className="mt-2 font-serif text-3xl sm:text-4xl lg:text-[44px] font-semibold tracking-tight text-[#0F172A] leading-[1.12] text-balance">
-              Sumár programov a TV program na 7 dní
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[#0F172A]">
+              Sumár a tipy na 7 dní
             </h1>
-            <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-[#475569]">
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B]">
               <span className="font-mono tabular-nums font-medium text-[#0F172A]">
                 {firstDay?.labelShort} – {lastDay?.labelShort}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{totalChannels} SK a CZ staníc</span>
+              <span className="tabular-nums">{totalChannels} staníc</span>
               <span aria-hidden="true">·</span>
               <span className="tabular-nums">
-                {weeklyHighlights.totalBroadcasts.toLocaleString('sk-SK')} overených relácií
+                {weeklyHighlights.totalBroadcasts.toLocaleString('sk-SK')} relácií
               </span>
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1.5 text-[#047857] font-medium">
+              <span className="inline-flex items-center gap-1 text-[#047857] font-medium">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 <span>Overené {generatedAtCet}</span>
               </span>
@@ -218,56 +220,48 @@ export function ProgramSummarySection({
                 </button>
               )}
             </div>
-
-            <button
-              type="button"
-              onClick={onOpenPrintPreview}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_1px_2px_rgba(29,78,216,0.28)] hover:bg-[#1E40AF] active:scale-[0.99] transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              <span>Tlač / PDF na A4</span>
-            </button>
           </div>
         </div>
 
         {mode === 'week' && (
-          <div className="mt-9 space-y-6">
+          <div className="mt-5 space-y-5">
             {/* 7-day Prime-Time Overview Matrix */}
-            <div className="surface-card rounded-xl p-5 sm:p-6">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b border-[#F1F5F9] pb-4">
+            <div className="surface-card rounded-xl p-4 sm:p-5">
+              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between border-b border-[#F1F5F9] pb-3">
                 <div>
-                  <h2 className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-[#0F172A]">
+                  <h2 className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-[#0F172A]">
                     Hlavný večerný program na 7 dní
                   </h2>
-                  <p className="mt-1 text-xs sm:text-sm text-[#64748B]">
-                    Prehľad hlavných večerných relácií (okolo 20:00) na 6 kľúčových slovenských a českých staniciach.
+                  <p className="mt-0.5 text-xs text-[#64748B]">
+                    Prehľad hlavných večerných relácií (okolo 20:00) na 6 kľúčových staniciach.
                   </p>
                 </div>
-                <a
-                  href="#program"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:text-[#1E40AF] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+                <button
+                  type="button"
+                  onClick={() => onGoToProgram(selectedDateKey)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:text-[#1E40AF] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
                 >
                   <span>Prejsť na denný rozpis</span>
                   <ArrowRight className="h-3.5 w-3.5" />
-                </a>
+                </button>
               </div>
 
-              <div className="mt-4 overflow-x-auto schedule-scroll">
+              <div className="mt-3 overflow-x-auto schedule-scroll">
                 <table className="w-full min-w-[920px] border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
-                      <th className="sticky left-0 z-10 bg-[#F8FAFC] py-3 px-3.5 font-semibold w-32 shadow-[1px_0_0_#E2E8F0]">
+                      <th className="sticky left-0 z-10 bg-[#F8FAFC] py-2.5 px-3 font-semibold w-32 shadow-[1px_0_0_#E2E8F0]">
                         Stanica
                       </th>
                       {days.map((day) => (
-                        <th key={day.dateKey} className="py-3 px-3.5 font-semibold whitespace-nowrap">
-                          <a
-                            href="#program"
-                            onClick={() => onSelectDay(day.dateKey)}
-                            className="hover:text-[#1D4ED8] hover:underline underline-offset-2 transition-colors"
+                        <th key={day.dateKey} className="py-2.5 px-3 font-semibold whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => onGoToProgram(day.dateKey)}
+                            className="hover:text-[#1D4ED8] hover:underline underline-offset-2 transition-colors cursor-pointer"
                           >
                             {day.labelShort}
-                          </a>
+                          </button>
                         </th>
                       ))}
                     </tr>
@@ -311,91 +305,93 @@ export function ProgramSummarySection({
               </div>
             </div>
 
-            {/* 4 Highlight cards */}
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-              <div className="surface-card rounded-xl p-5 flex flex-col">
-                <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3">
-                  <h2 className="font-serif text-lg font-semibold text-[#0F172A]">
-                    Večerné tipy
-                  </h2>
-                  <Tv className="h-4 w-4 text-[#1D4ED8]" />
-                </div>
-                <p className="mt-2 text-xs text-[#64748B]">
-                  Prime-time výber (19:30 – 22:30) na hlavných SK a CZ staniciach.
-                </p>
-                <div className="mt-3 flex-1">
-                  {renderCompactList(weeklyHighlights.primeTimePicks.slice(0, 6), true)}
-                </div>
-              </div>
+            {/* 4 Highlight cards (3 items initially per card with expand toggle) */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+              {(
+                [
+                  {
+                    key: 'evening',
+                    title: 'Večerné tipy',
+                    subtitle: 'Prime-time výber (19:30 – 22:30).',
+                    icon: Tv,
+                    items: weeklyHighlights.primeTimePicks.slice(0, 6),
+                  },
+                  {
+                    key: 'films',
+                    title: 'Filmy a premiéry',
+                    subtitle: 'Celovečerné filmy v najbližších 7 dňoch.',
+                    icon: Film,
+                    items: weeklyHighlights.topFilms.slice(0, 6),
+                  },
+                  {
+                    key: 'sports',
+                    title: 'Športové prenosy',
+                    subtitle: 'Živý šport na ČT sport, STVR a JOJ Šport.',
+                    icon: Trophy,
+                    items: weeklyHighlights.topSports.slice(0, 6),
+                  },
+                  {
+                    key: 'family',
+                    title: 'Rodina a dokumenty',
+                    subtitle: 'Rozprávky, rodinné filmy a dokumenty.',
+                    icon: Calendar,
+                    items: [
+                      ...weeklyHighlights.topKids.slice(0, 3),
+                      ...weeklyHighlights.topDocs.slice(0, 3),
+                    ],
+                  },
+                ] as const
+              ).map((card) => {
+                const Icon = card.icon;
+                const isExpanded = Boolean(expandedCards[card.key]);
+                const visibleItems = isExpanded ? card.items : card.items.slice(0, 3);
+                const hasMore = card.items.length > 3;
 
-              <div className="surface-card rounded-xl p-5 flex flex-col">
-                <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3">
-                  <h2 className="font-serif text-lg font-semibold text-[#0F172A]">
-                    Filmy a premiéry
-                  </h2>
-                  <Film className="h-4 w-4 text-[#1D4ED8]" />
-                </div>
-                <p className="mt-2 text-xs text-[#64748B]">
-                  Celovečerné filmy a televízne hity v najbližších 7 dňoch.
-                </p>
-                <div className="mt-3 flex-1">
-                  {renderCompactList(weeklyHighlights.topFilms.slice(0, 6), true)}
-                </div>
-              </div>
-
-              <div className="surface-card rounded-xl p-5 flex flex-col">
-                <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3">
-                  <h2 className="font-serif text-lg font-semibold text-[#0F172A]">
-                    Športové prenosy
-                  </h2>
-                  <Trophy className="h-4 w-4 text-[#1D4ED8]" />
-                </div>
-                <p className="mt-2 text-xs text-[#64748B]">
-                  Živý šport a magazíny na ČT sport, STVR Šport a JOJ Šport.
-                </p>
-                <div className="mt-3 flex-1">
-                  {renderCompactList(weeklyHighlights.topSports.slice(0, 6), true)}
-                </div>
-              </div>
-
-              <div className="surface-card rounded-xl p-5 flex flex-col">
-                <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3">
-                  <h2 className="font-serif text-lg font-semibold text-[#0F172A]">
-                    Rodina a dokumenty
-                  </h2>
-                  <Calendar className="h-4 w-4 text-[#1D4ED8]" />
-                </div>
-                <p className="mt-2 text-xs text-[#64748B]">
-                  Rozprávky, rodinné filmy a dokumentárne cykly.
-                </p>
-                <div className="mt-3 flex-1">
-                  {renderCompactList(
-                    [...weeklyHighlights.topKids.slice(0, 3), ...weeklyHighlights.topDocs.slice(0, 3)],
-                    true
-                  )}
-                </div>
-              </div>
+                return (
+                  <div key={card.key} className="surface-card rounded-xl p-4 flex flex-col">
+                    <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-2.5">
+                      <h2 className="font-serif text-base font-semibold text-[#0F172A]">
+                        {card.title}
+                      </h2>
+                      <Icon className="h-4 w-4 text-[#1D4ED8]" />
+                    </div>
+                    <p className="mt-1.5 text-xs text-[#64748B]">{card.subtitle}</p>
+                    <div className="mt-2 flex-1">{renderCompactList([...visibleItems], true)}</div>
+                    {hasMore && (
+                      <button
+                        type="button"
+                        onClick={() => toggleCardExpanded(card.key)}
+                        className="mt-2 self-start text-xs font-semibold text-[#1D4ED8] hover:text-[#1E40AF] hover:underline underline-offset-2 cursor-pointer"
+                      >
+                        {isExpanded
+                          ? 'Zobraziť menej'
+                          : `Zobraziť ďalších ${card.items.length - 3}`}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
-            {/* Quick 7-day strip */}
-            <div className="surface-card rounded-xl p-5 sm:p-6">
-              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between border-b border-[#F1F5F9] pb-3">
-                <h2 className="font-serif text-lg font-semibold text-[#0F172A]">
+            {/* Quick 7-day strip (horizontal swipe on mobile, 7-col grid on desktop) */}
+            <div className="surface-card rounded-xl p-4 sm:p-5">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between border-b border-[#F1F5F9] pb-2.5">
+                <h2 className="font-serif text-base sm:text-lg font-semibold text-[#0F172A]">
                   Rýchly sumár po dňoch
                 </h2>
                 <span className="text-xs text-[#64748B]">
-                  Kliknutím na deň skočíte rovno do kompletného rozpisu
+                  Kliknutím na deň otvoríte celý rozpis
                 </span>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7">
+              <div className="mt-3 flex gap-2.5 overflow-x-auto pb-1 snap-x snap-mandatory schedule-scroll lg:grid lg:grid-cols-7 lg:overflow-visible lg:pb-0">
                 {days.map((day) => {
                   const s = summariesByDate[day.dateKey];
                   const isActive = day.dateKey === selectedDateKey;
                   return (
                     <div
                       key={day.dateKey}
-                      className={`flex flex-col justify-between rounded-lg border p-3.5 transition-colors duration-150 ${
+                      className={`w-[68vw] max-w-[230px] shrink-0 snap-start lg:w-auto lg:max-w-none flex flex-col justify-between rounded-lg border p-3 transition-colors duration-150 ${
                         isActive
                           ? 'border-[#1D4ED8] bg-[#EFF6FF]/65'
                           : 'border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#CBD5E1] hover:bg-white'
@@ -410,7 +406,7 @@ export function ProgramSummarySection({
                             {s?.totalPrograms ?? 0}
                           </span>
                         </div>
-                        <ul className="mt-2.5 space-y-2">
+                        <ul className="mt-2 space-y-1.5">
                           {(s?.topPicks ?? []).slice(0, 3).map((pick) => (
                             <li key={pick.id}>
                               <button
@@ -430,14 +426,14 @@ export function ProgramSummarySection({
                         </ul>
                       </div>
 
-                      <a
-                        href="#program"
-                        onClick={() => onSelectDay(day.dateKey)}
-                        className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-[#475569] hover:text-[#1D4ED8] transition-colors"
+                      <button
+                        type="button"
+                        onClick={() => onGoToProgram(day.dateKey)}
+                        className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#475569] hover:text-[#1D4ED8] transition-colors cursor-pointer"
                       >
                         <span>Celý deň</span>
                         <ArrowRight className="h-3 w-3" />
-                      </a>
+                      </button>
                     </div>
                   );
                 })}
